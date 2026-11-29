@@ -1002,6 +1002,10 @@
       height: 32px;
       cursor: pointer;
     }
+    .cred-modal-step {
+      padding: 0 8px;
+      font: 11px var(--fd-mono);
+    }
     .cred-modal-body {
       display: grid;
       grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.6fr);

@@ -489,7 +489,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
         <article class="stack-card spotlight js-up">
           <div class="stack-cat">${s.cat}</div>
           <div class="stack-name">${s.name}</div>
-          ${evidence[s.name] ? `<a class="stack-evidence" href="${evidence[s.name][0]}">${evidence[s.name][1]} <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-up-right"></use></svg></a>` : '<div class="stack-evidence">Part of the working stack</div>'}
+          ${evidence[s.name] ? `<a class="stack-evidence" href="${evidence[s.name][0]}">${evidence[s.name][1]}</a>` : '<div class="stack-evidence">Part of the working stack</div>'}
         </article>
       `).join('');
     }
@@ -523,7 +523,6 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
       search.value = (params.get('q') || '').slice(0, 200);
       if (['date-desc', 'date-asc', 'title-asc'].includes(params.get('sort'))) sort.value = params.get('sort');
 
-      const icon = name => `<svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#${name}"></use></svg>`;
       const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
       const records = CREDENTIALS.map((c, fileIndex) => ({ ...c, fileIndex, categoryLabel: CATEGORIES[c.category].label }));
@@ -641,7 +640,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
           const items = visibleRecords.filter(item => item.category === key);
           if (!items.length) return '';
           const meta = CATEGORIES[key];
-          const cards = items.map(item => `<a class="cred-card spotlight" href="${item.pdfRel}" style="--card-accent:${meta.color};--card-glow:${meta.glow};--spot-color:${meta.glow}" data-idx="${item.fileIndex}" data-cursor="PREVIEW" aria-haspopup="dialog" aria-controls="cred-modal"><div class="cred-card-top"><div class="cred-fileno">FILE NO: FAT-${String(item.fileIndex + 1).padStart(4, '0')}</div><div class="cred-seal">${meta.code}</div></div><div class="cred-thumb"><img src="${item.thumb}" alt="" loading="lazy" decoding="async" /></div><div class="cred-title-wrap"><div class="cred-issuer">${escape(item.issuer)}</div><div class="cred-title">${escape(item.title)}</div><div class="cred-mini">${meta.label}</div><div class="cred-card-link">Preview certificate ${icon('arrow-up-right')}</div></div><div class="cred-foot"><time class="cred-date" datetime="${item.dateISO}">${escape(item.date)}</time><div class="cred-badge linked">${escape(item.badge)}</div></div></a>`).join('');
+          const cards = items.map(item => `<a class="cred-card spotlight" href="${item.pdfRel}" style="--card-accent:${meta.color};--card-glow:${meta.glow};--spot-color:${meta.glow}" data-idx="${item.fileIndex}" data-cursor="PREVIEW" aria-haspopup="dialog" aria-controls="cred-modal"><div class="cred-card-top"><div class="cred-fileno">FILE NO: FAT-${String(item.fileIndex + 1).padStart(4, '0')}</div><div class="cred-seal">${meta.code}</div></div><div class="cred-thumb"><img src="${item.thumb}" alt="" loading="lazy" decoding="async" /></div><div class="cred-title-wrap"><div class="cred-issuer">${escape(item.issuer)}</div><div class="cred-title">${escape(item.title)}</div><div class="cred-mini">${meta.label}</div><div class="cred-card-link">Preview certificate</div></div><div class="cred-foot"><time class="cred-date" datetime="${item.dateISO}">${escape(item.date)}</time><div class="cred-badge linked">${escape(item.badge)}</div></div></a>`).join('');
           return `<section class="exhibit-group" data-div="${key}" aria-labelledby="exhibit-${key}"><div class="exhibit-head"><span class="exhibit-tag" style="color:${meta.color}">EXHIBIT ${letters[key]}</span><h3 class="exhibit-label" id="exhibit-${key}">${meta.label}</h3><span class="exhibit-count">${String(items.length).padStart(2, '0')} ON FILE</span><span class="exhibit-rule" aria-hidden="true"></span></div><div class="cred-grid">${cards}</div></section>`;
         }).join('') || '<div class="cred-empty">No certificates match these filters. Clear the search or use Reset filters to show every record.</div>';
         if (window.ScrollTrigger) window.ScrollTrigger.refresh();
@@ -679,7 +678,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
           <div class="fw-project-top"><span class="fw-idx">${String(i + 1).padStart(2,'0')}</span><span class="fw-project-status">${f.type}</span></div>
           <h3 class="fw-project-name">${f.name}</h3>
           <p class="fw-project-description">${f.description}</p>
-          ${f.url === '#' ? '' : `<a class="fw-project-link" href="${f.url}">View project &rarr;</a>`}
+          ${f.url === '#' ? '' : `<a class="fw-project-link" href="${f.url}">View project</a>`}
         </article>
       `).join('');
     }

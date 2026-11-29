@@ -88,8 +88,11 @@ test('reduced-motion and initially hidden pages bypass the animated intro', () =
   }
 });
 
-test('every displayed client links to an existing route, and clones stay out of tab order', () => {
-  const cards = [...html.matchAll(/<a class="mq-card"([^>]*)>.*?<span class="mq-name">(.*?)<\/span><\/a>/g)];
+test('the archived clients keep their existing routes and keyboard behavior for restoration', () => {
+  const archive = /<template id="archivedClients">([\s\S]*?)<\/template>/.exec(html);
+  assert.ok(archive?.[1].includes('<section id="clients"'));
+  assert.doesNotMatch(html.replace(archive[0], ''), /id="clients"|(?:href|data-target)="#clients"/);
+  const cards = [...archive[1].matchAll(/<a class="mq-card"([^>]*)>.*?<span class="mq-name">(.*?)<\/span><\/a>/g)];
   assert.equal(cards.length, 146);
   let originals = 0;
   for (const [, attributes, name] of cards) {
@@ -170,17 +173,16 @@ test('mobile navigation releases scroll lock on resize, contact, and leaving the
   assert.equal(stopped, false);
 });
 
-test('header GIF respects reduced motion and pause state without reloading on unrelated updates', () => {
+test('the decorative header GIF autoplays and respects reduced motion without a playback control', () => {
   const fn = script.slice(script.indexOf('function initHeaderMedia()'), script.indexOf('function initHeaderScroll()'));
   function setup(reduced = false) {
-    const events = {}, attributes = {}, imageAttributes = { src: '/still.png' };
+    const events = {}, imageAttributes = { src: '/still.png' };
     let changes = 0;
     const image = { dataset: { poster: '/still.png', animation: '/loop.gif' }, getAttribute: key => imageAttributes[key], setAttribute(key, value) { changes++; imageAttributes[key] = value; } };
-    const slot = { setAttribute: (key, value) => { attributes[key] = value; }, querySelector: () => ({}), addEventListener: (event, fn) => { events[event] = fn; } };
-    const document = { hidden: false, documentElement: { classList: classes() }, getElementById: id => id === 'headerMedia' ? slot : image, addEventListener: (event, fn) => { events[event] = fn; } };
+    const document = { hidden: false, documentElement: { classList: classes() }, getElementById: id => id === 'headerMediaImage' ? image : null, addEventListener: (event, fn) => { events[event] = fn; } };
     const preference = { matches: reduced, addEventListener: (event, fn) => { events.preference = fn; } };
     vm.runInNewContext(fn + '\ninitHeaderMedia();', { document, window: { matchMedia: () => preference, addEventListener: (event, fn) => { events[event] = fn; } } });
-    return { events, attributes, document, imageAttributes, get changes() { return changes; } };
+    return { events, preference, document, imageAttributes, get changes() { return changes; } };
   }
   const h = setup();
   assert.equal(h.imageAttributes.src, '/loop.gif');
@@ -194,18 +196,12 @@ test('header GIF respects reduced motion and pause state without reloading on un
   assert.equal(h.imageAttributes.src, '/still.png');
   h.document.hidden = false; h.events.visibilitychange();
   assert.equal(h.imageAttributes.src, '/loop.gif');
-  h.events.click();
-  assert.equal(h.attributes['aria-pressed'], 'true');
+  h.preference.matches = true; h.events.preference();
   assert.equal(h.imageAttributes.src, '/still.png');
-  h.events.pageshow();
-  assert.equal(h.imageAttributes.src, '/still.png');
-  h.events.click(); h.events.preference({ matches: true });
-  assert.equal(h.imageAttributes.src, '/still.png');
-  for (const event of ['contextmenu', 'dragstart', 'selectstart']) {
-    let blocked = false;
-    h.events[event]({ preventDefault() { blocked = true; } });
-    assert.equal(blocked, true);
-  }
+  h.preference.matches = false; h.events.preference();
+  assert.equal(h.imageAttributes.src, '/loop.gif');
+  assert.match(html, /<span class="header-media" aria-hidden="true">/);
+  assert.doesNotMatch(html, /header-media-icon|Pause header animation/);
   const reduced = setup(true);
   assert.equal(reduced.imageAttributes.src, '/still.png');
   assert.equal(reduced.changes, 0);

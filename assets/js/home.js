@@ -121,27 +121,49 @@ initMarqueeControls();
 initHeaderScroll();
 initHeaderMedia();
 
-function initHeaderMedia() {
-  const slot = document.getElementById('headerMedia');
-  const image = document.getElementById('headerMediaImage');
-  if (!slot || !image) return;
-  const preference = window.matchMedia('(prefers-reduced-motion:reduce)');
-  let paused = preference.matches;
-  function render() {
-    const source = paused || document.hidden || document.documentElement.classList.contains('phone-welcome-open') ? image.dataset.poster : image.dataset.animation;
-    if (image.getAttribute('src') !== source) image.setAttribute('src', source);
-    const label = paused ? 'Play header animation' : 'Pause header animation';
-    slot.setAttribute('aria-label', label);
-    slot.setAttribute('title', label);
-    slot.setAttribute('aria-pressed', String(paused));
-    slot.querySelector('.header-media-icon').textContent = paused ? '▶' : 'Ⅱ';
+for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playback')) {
+  const walkthroughVideo = walkthroughPlayback.querySelector('video');
+  const walkthroughTitle = walkthroughPlayback.parentElement.querySelector('figcaption').textContent;
+  const hasAudio = !walkthroughVideo.hasAttribute('data-silent');
+  walkthroughVideo.volume = 0.25;
+  function updateWalkthroughLabel() {
+    const action = walkthroughVideo.paused ? 'Play' : hasAudio && walkthroughVideo.muted ? 'Unmute' : 'Pause';
+    walkthroughPlayback.setAttribute('aria-label', action + ' ' + walkthroughTitle);
   }
-  slot.addEventListener('click', () => { paused = !paused; render(); });
-  for (const event of ['contextmenu', 'dragstart', 'selectstart']) slot.addEventListener(event, event => event.preventDefault());
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < 0.5) {
+      walkthroughVideo.pause();
+    } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      walkthroughVideo.play().catch(() => {});
+    }
+  }, { threshold: 0.5 });
+  visibility.observe(walkthroughVideo);
+  walkthroughVideo.addEventListener('contextmenu', event => event.preventDefault());
+  walkthroughPlayback.addEventListener('click', () => {
+    if ((hasAudio && walkthroughVideo.muted) || walkthroughVideo.paused) {
+      if (hasAudio) walkthroughVideo.muted = false;
+      walkthroughVideo.play().catch(() => {});
+    }
+    else walkthroughVideo.pause();
+  });
+  walkthroughVideo.addEventListener('play', updateWalkthroughLabel);
+  walkthroughVideo.addEventListener('pause', updateWalkthroughLabel);
+  walkthroughVideo.addEventListener('volumechange', updateWalkthroughLabel);
+}
+
+function initHeaderMedia() {
+  const image = document.getElementById('headerMediaImage');
+  if (!image) return;
+  const preference = window.matchMedia('(prefers-reduced-motion:reduce)');
+  function render() {
+    const showPoster = preference.matches || document.hidden || document.documentElement.classList.contains('phone-welcome-open');
+    const source = showPoster ? image.dataset.poster : image.dataset.animation;
+    if (image.getAttribute('src') !== source) image.setAttribute('src', source);
+  }
   document.addEventListener('visibilitychange', render);
   document.addEventListener('portfolio-welcome-close', render);
   window.addEventListener('pageshow', render);
-  preference.addEventListener('change', event => { if (event.matches) paused = true; render(); });
+  preference.addEventListener('change', render);
   render();
 }
 

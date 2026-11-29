@@ -250,7 +250,11 @@
     #flagshipCard .project-preview{aspect-ratio:8/5}
     #flagshipCard .flagship-extra{grid-column:1/-1;min-width:0}
     #flagshipCard .flagship-extra .incident-block{margin-top:0}
-    #cozyCoffeeCard .project-preview{background:#f5e9d9}
+    .project-walkthrough{min-width:0;margin:0}
+    .project-walkthrough figcaption{margin-bottom:8px;color:var(--text-2);font-family:var(--mono);font-size:11px}
+    .walkthrough-playback{display:block;width:100%;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
+    .walkthrough-playback video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:inherit;background:#10100f;object-fit:contain}
+    .walkthrough-playback:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     .project-preview img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s var(--easing-premium)}
     .project-preview:hover img,.project-preview:focus-visible img{transform:scale(1.035)}
     .project-preview:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
@@ -278,13 +282,11 @@
     .incident-block{margin-top:16px;padding:15px 17px;background:rgba(240,165,0,.035);border:1px solid rgba(240,165,0,.1);border-radius:8px}
     .incident-label{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;margin-bottom:9px}
     .incident-item{font-size:12.5px;color:var(--text-2);line-height:1.72;padding-left:14px;position:relative;margin-bottom:5px}
-    .incident-item::before{content:'→';position:absolute;left:0;color:var(--text-3);font-size:10px;top:.1em}
+    .incident-item::before{content:'•';position:absolute;left:0;color:var(--text-3);font-size:10px;top:.1em}
     .incident-item:last-child{margin-bottom:0}
     @keyframes _toggle-breathe{0%,100%{box-shadow:0 0 0 0 rgba(240,165,0,0)}50%{box-shadow:0 0 14px 0 rgba(240,165,0,.14)}}
     .arch-toggle{margin-top:18px;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase;background:none;border:1px solid var(--border);border-radius:6px;padding:8px 14px;transition:border-color .22s,color .22s;cursor:pointer;animation:_toggle-breathe 3.4s ease-in-out infinite}
     .arch-toggle:hover{border-color:rgba(240,165,0,.3);color:var(--accent);animation-play-state:paused}
-    .arch-toggle svg{transition:transform .32s var(--easing-premium)}
-    .arch-toggle.open svg{transform:rotate(180deg)}
     .arch-diagram{margin-top:14px;border:1px solid rgba(240,165,0,.09);border-radius:10px;background:#060d0b;max-height:0;overflow:hidden;transition:max-height .55s var(--easing-premium)}
     .arch-diagram.open{max-height:600px}
     .arch-diagram svg{width:100%;height:auto;display:block;padding:14px}
@@ -465,10 +467,8 @@ nav[aria-label="Primary navigation"] .nav-inner{width:100%;max-width:none;paddin
 .nav-logo-dot{color:var(--accent)}
 .nav-links{gap:26px;align-items:center;order:2}
 .nav-contact{order:3}.nav-hamburger{order:4}
-.header-media{order:1;flex:1 1 455px;min-width:48px;height:42px;position:relative;overflow:hidden;border:1px solid #ffffff12;border-radius:7px;background:#0d0d0c;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.header-media{order:1;flex:1 1 455px;min-width:48px;height:42px;position:relative;overflow:hidden;border:1px solid #ffffff12;border-radius:7px;background:#0d0d0c;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .header-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.8;pointer-events:none;-webkit-user-drag:none}
-.header-media-icon{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;border:1px solid #ffffff18;border-radius:5px;background:#080808db;color:#ddd;font:12px var(--mono);opacity:0;transition:opacity .15s;pointer-events:none}
-.header-media:hover .header-media-icon,.header-media:focus-visible .header-media-icon{opacity:1}
 @media(min-width:769px) and (max-width:1000px){nav[aria-label="Primary navigation"] .nav-inner{gap:16px}.nav-links{gap:22px}}
 .nav-links a{font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:none;padding:10px 0}
 .nav-links a::after{bottom:4px;transition:width .2s}
@@ -489,3 +489,36 @@ nav[aria-label="Primary navigation"] .nav-inner{width:100%;max-width:none;paddin
 }
 @media(max-width:380px){nav[aria-label="Primary navigation"] .nav-inner{gap:8px}.nav-logo{font-size:18px}.nav-contact{padding-inline:10px;font-size:11px;gap:6px}}
 @media(prefers-reduced-motion:reduce){nav[aria-label="Primary navigation"]{transition:none}}
+
+/* Motion for project previews and the ordering flow. */
+.architecture-signal {
+  opacity: 0;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 7 100;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arch-diagram.open .architecture-signal {
+    animation: architecture-signal-pass 950ms 180ms ease-out both;
+  }
+  .project-preview-caption span {
+    transition: transform 160ms ease-out;
+  }
+  .project-preview:focus-visible .project-preview-caption span {
+    transform: translate(3px, -2px);
+  }
+  .project-preview:active .project-preview-caption span {
+    transform: scale(.88);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .project-preview:hover .project-preview-caption span {
+    transform: translate(3px, -2px);
+  }
+}
+@keyframes architecture-signal-pass {
+  from { stroke-dashoffset: 7; opacity: 0; }
+  15%, 75% { opacity: 1; }
+  to { stroke-dashoffset: -100; opacity: 0; }
+}

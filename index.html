@@ -70,7 +70,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/fonts.css" />
   <link rel="stylesheet" href="/assets/vendor/lenis.css" />
-  <link rel="stylesheet" href="/assets/css/home.css" />
+  <link rel="stylesheet" href="/assets/css/home.css?v=plain-links" />
   <link rel="stylesheet" href="/assets/css/build-preview.css" />
   <link rel="stylesheet" href="/assets/css/shared.css" />
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
@@ -98,18 +98,16 @@
   <button class="rail-dot" type="button" data-target="#about"><span class="rail-label">About</span></button>
   <button class="rail-dot" type="button" data-target="#skills"><span class="rail-label">Evidence</span></button>
   <button class="rail-dot" type="button" data-target="#projects"><span class="rail-label">Work</span></button>
-  <button class="rail-dot" type="button" data-target="#clients"><span class="rail-label">Clients</span></button>
   <button class="rail-dot" type="button" data-target="#contact"><span class="rail-label">Contact</span></button>
 </nav>
 
 <nav aria-label="Primary navigation">
   <div class="container nav-inner">
     <a href="#hero" class="nav-logo">TheFrans<span class="nav-logo-dot" aria-hidden="true">.</span></a>
-    <button class="header-media" id="headerMedia" type="button" aria-label="Pause header animation" aria-pressed="false" title="Pause header animation">
+    <span class="header-media" aria-hidden="true">
       <img id="headerMediaImage" src="/assets/media/amber-signal-still.png" data-animation="/assets/media/amber-signal.gif" data-poster="/assets/media/amber-signal-still.png" width="960" height="96" alt="" draggable="false">
-      <span class="header-media-icon" aria-hidden="true">Ⅱ</span>
-    </button>
-    <a href="#contact" class="nav-contact">Contact <span aria-hidden="true">↗</span></a>
+    </span>
+    <a href="#contact" class="nav-contact">Contact</a>
     <button class="nav-hamburger" id="navHamburger" type="button" aria-controls="navLinks" aria-label="Toggle navigation" aria-expanded="false">
       <span></span><span></span><span></span>
     </button>
@@ -117,7 +115,6 @@
       <li><a href="/About/" data-scramble="About">About</a></li>
       <li><a href="#skills" data-scramble="Evidence">Evidence</a></li>
       <li><a href="#projects" data-scramble="Work">Work</a></li>
-      <li><a href="#clients" data-scramble="Clients">Clients</a></li>
     </ul>
   </div>
 </nav>
@@ -161,21 +158,21 @@
     </div>
     <div class="about-grid">
       <div class="about-text">
-        <p class="blur-words">I'm a <strong>BSIT student</strong> from Palawan, Philippines, studying at Palawan Technological College, Inc.<span hidden data-profile-employment> Currently serving as <strong>IT Specialist at Bureau of Internal Revenue &mdash; RDO 036</strong>, Puerto Princesa City.</span> I build web applications with a focus on the backend &mdash; how data flows, how systems hold up, and how things work when real people are using them.</p>
-        <p class="blur-words">I built Mix &amp; Match Kain for a real client, deployed it to a real restaurant, and debugged concurrent-write failures during live service without taking the system offline. That's the standard I hold work to.</p>
-        <p class="blur-words">Daily development runs a local 30B-parameter coding model on-device via Ollama &mdash; GPU-accelerated, no cloud dependency, no data leaving the machine.</p>
+        <p class="blur-words">I'm a <strong>third-year BSIT student</strong> at Palawan Technological College, Inc. in Puerto Princesa, Palawan. I'm in my second semester and heading into fourth year.<span hidden data-profile-employment> Currently serving as <strong>IT Specialist at Bureau of Internal Revenue &mdash; RDO 036</strong>, Puerto Princesa City.</span> I build web applications with a focus on data flow and backend reliability.</p>
+        <p class="blur-words">I built and deployed Mix &amp; Match Kain, a QR ordering system for a restaurant in Palawan. During live service, I fixed a duplicate-order bug caused by overlapping stock updates. The restaurant kept taking orders while I made the fix.</p>
+        <p class="blur-words">I use Ollama to run a 30B-parameter coding model locally on my GPU as part of my daily development workflow.</p>
       </div>
       <div class="about-right">
         <div class="stats-row">
           <article class="stat-card tilt-card reveal"><div class="stat-num">1</div><div class="stat-label">Production System</div></article>
-          <article class="stat-card tilt-card reveal"><div class="stat-num">2+</div><div class="stat-label">Years Coding</div></article>
+          <article class="stat-card tilt-card reveal"><div class="stat-num">3rd</div><div class="stat-label">Year BSIT</div></article>
           <article class="stat-card tilt-card reveal"><div class="stat-num">76+</div><div class="stat-label">Client Sites</div></article>
           <article class="stat-card tilt-card reveal"><div class="stat-num">PH</div><div class="stat-label">Palawan Based</div></article>
         </div>
         <div class="edu-card reveal">
           <div class="edu-degree">BS Information Technology</div>
           <div class="edu-school">Palawan Technological College, Inc. &mdash; Puerto Princesa City</div>
-          <span class="edu-badge">Ongoing</span>
+          <span class="edu-badge">Third year &middot; Second semester</span>
         </div>
         <div class="edu-card reveal" style="border-color:rgba(0,187,200,0.18);background:linear-gradient(135deg,var(--bg-2) 0%,rgba(0,187,200,0.04) 100%);">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
@@ -213,7 +210,7 @@
           <span class="evidence-tag">Node.js / Express</span>
         </div>
         <p class="evidence-text">Built the full backend for Mix &amp; Match Kain &mdash; order recording, payment tracking, and stock updates running on a LAN-only Express server. No cloud required.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-6deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule A</span><a href="#projects">Mix &amp; Match Kain &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-6deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule A</span><a href="#projects">Mix &amp; Match Kain</a></div>
       </article>
 
       <article class="evidence-card tilt-card">
@@ -223,7 +220,7 @@
           <span class="evidence-tag">Schema / State</span>
         </div>
         <p class="evidence-text">Designed the data model for carts, orders, payments, and stock under concurrent write pressure in a live restaurant environment.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(5deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule B</span><a href="#archDiagram">Architecture diagram &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(5deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule B</span><a href="#archDiagram">Architecture diagram</a></div>
       </article>
 
       <article class="evidence-card tilt-card">
@@ -233,7 +230,7 @@
           <span class="evidence-tag">WebSockets</span>
         </div>
         <p class="evidence-text">Handled live order updates and stock sync during active service. Fixed two concurrent-write bugs without taking the system offline while customers were ordering.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-4deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule C</span><a href="#projects">Production incidents &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-4deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule C</span><a href="#projects">Production incidents</a></div>
       </article>
 
       <article class="evidence-card tilt-card">
@@ -243,7 +240,7 @@
           <span class="evidence-tag">Vanilla JS / HTML / CSS</span>
         </div>
         <p class="evidence-text">Built the customer ordering flow and QR checkout interface without a framework. Ran on customer phones over restaurant WiFi with no app install.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(7deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule D</span><a href="#clients">View client work &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(7deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule D</span><a href="/mix-match-kain/">Try ordering demo</a></div>
       </article>
 
       <article class="evidence-card tilt-card">
@@ -253,7 +250,7 @@
           <span class="evidence-tag">Live debugging</span>
         </div>
         <p class="evidence-text">Two bugs fixed during active service. System survived a full internet outage mid-event &mdash; local architecture kept orders processing without interruption.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-8deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule E</span><a href="#clients">View client work &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(-8deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule E</span><a href="#flagshipCard">Production incidents</a></div>
       </article>
 
       <article class="evidence-card tilt-card">
@@ -263,7 +260,7 @@
           <span class="evidence-tag">76+ Sites Shipped</span>
         </div>
         <p class="evidence-text">Production websites built for local businesses across the Philippines &mdash; restaurants, cafes, retail, and institutions. Custom HTML/CSS/JS, no templates. Each client owns a site built to their operation, not a theme.</p>
-        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(4deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule F</span><a href="#clients">View all clients &rarr;</a></div>
+        <div class="evidence-proof"><span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(4deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule F</span></div>
       </article>
 
       <article class="evidence-card tilt-card" hidden data-profile-employment>
@@ -285,7 +282,7 @@
         <p class="evidence-text">32 courses completed across Cisco Networking Academy covering four domains: <strong style="color:var(--text);">Networking</strong> (Basics, Devices &amp; Config, Network Addressing, Support &amp; Troubleshooting, Network Defense) &mdash; <strong style="color:var(--text);">Security</strong> (Endpoint Security, Cyber Threat Management, Junior Cybersecurity Analyst, Ethical Hacker) &mdash; <strong style="color:var(--text);">Programming</strong> (Python Essentials 1 &amp; 2, JavaScript Essentials, HTML &amp; CSS Essentials) &mdash; <strong style="color:var(--text);">IT Fundamentals</strong> (Computer Hardware, Operating Systems, IT Customer Support, Data Analytics, IoT).</p>
         <div class="evidence-proof">
           <span class="proof-left"><svg class="mini-stamp" width="13" height="13" viewBox="0 0 24 24" style="transform:rotate(6deg)" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9 9h6M12 9v6M9 15h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Schedule H &middot; Cisco Networking Academy &middot; 2025</span>
-          <a href="https://www.netacad.com" target="_blank" rel="noopener">netacad.com &#8599;</a>
+          <a href="https://www.netacad.com" target="_blank" rel="noopener">netacad.com</a>
         </div>
       </article>
 
@@ -307,10 +304,15 @@
       <div class="projects-list">
         <article class="project-card image-project-card flagship tilt-card reveal" id="flagshipCard">
           <div class="card-glow" aria-hidden="true"></div>
-          <a class="project-preview" href="/mix-match-kain/" aria-label="Open the Mix & Match Kain interactive demo">
-            <img src="/assets/media/mix-match-kain-demo.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Mix & Match Kain interactive demo welcome screen, with food photos and a Try Demo Menu button">
-            <span class="project-preview-caption" aria-hidden="true">Demo <span>↗</span></span>
-          </a>
+          <figure class="project-walkthrough">
+            <figcaption>Mix &amp; Match Kain walkthrough</figcaption>
+            <button class="walkthrough-playback" type="button" aria-label="Play Mix &amp; Match Kain walkthrough">
+              <video muted loop playsinline preload="none" width="1280" height="720" data-silent
+                poster="/assets/media/mix-match-kain-demo.webp" aria-hidden="true">
+                <source src="/assets/media/mix-match-kain-walkthrough.mp4?v=smooth-browser" type="video/mp4">
+              </video>
+            </button>
+          </figure>
           <div class="image-project-details">
             <div class="project-meta">
               <span class="project-cat">Full-Stack Web App</span>
@@ -318,7 +320,7 @@
               <span class="project-date">December 2025</span>
             </div>
             <h3 class="project-title">Mix &amp; Match Kain</h3>
-            <p class="project-desc">A food ordering system for a real restaurant in Palawan. Customers order from their own phones via QR code. The Node.js/Express backend runs on a local machine over LAN &mdash; serving customer devices through restaurant WiFi with no internet dependency. Built to keep working through connectivity loss.</p>
+            <p class="project-desc">A QR ordering system for a restaurant in Palawan that keeps taking orders over local Wi-Fi when the internet goes down.</p>
             <div class="project-features">
               <span class="feature-tag">Local-First Architecture</span>
               <span class="feature-tag">QR Checkout Flow</span>
@@ -334,7 +336,8 @@
             </div>
             <div class="project-status">
               <span class="status-badge">Live</span>
-              <a href="/mix-match-kain-case-study.html" class="btn btn-ghost" style="font-size:11px;padding:7px 13px;">Read case study &rarr;</a>
+              <a href="/mix-match-kain/" class="btn btn-ghost" style="font-size:11px;padding:7px 13px;">Try interactive demo</a>
+              <a href="/mix-match-kain-case-study.html" class="btn btn-ghost" style="font-size:11px;padding:7px 13px;">Read case study</a>
             </div>
           </div>
           <div class="flagship-extra">
@@ -344,12 +347,12 @@
               <div class="incident-item">Full internet outage mid-event &mdash; local architecture continued processing orders uninterrupted.</div>
             </div>
             <button class="arch-toggle" id="archToggle" aria-expanded="false" aria-controls="archDiagram">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
               System Architecture
             </button>
             <div class="arch-diagram" id="archDiagram" aria-hidden="true" role="img" aria-label="System architecture diagram">
               <svg width="100%" viewBox="0 0 680 510" xmlns="http://www.w3.org/2000/svg">
                 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+                <path class="architecture-signal" d="M340 96V330" fill="none" pathLength="100" aria-hidden="true"/>
                 <rect x="220" y="40" width="240" height="56" rx="8" fill="rgb(8,80,65)" stroke="rgb(93,202,165)" stroke-width="0.5"/>
                 <text x="340" y="60" text-anchor="middle" dominant-baseline="central" fill="rgb(159,225,203)" font-size="14" font-weight="500" font-family="system-ui,sans-serif">Customer phone</text>
                 <text x="340" y="78" text-anchor="middle" dominant-baseline="central" fill="rgb(93,202,165)" font-size="12" font-family="system-ui,sans-serif">Restaurant WiFi · own device</text>
@@ -382,10 +385,15 @@
         </article>
 
         <article class="project-card image-project-card reveal" id="cozyCoffeeCard">
-          <a class="project-preview" href="https://cozy-and-coffee.pages.dev/" target="_blank" rel="noopener noreferrer" aria-label="Visit the Cozy & Coffee website">
-            <img src="/assets/media/cozy-coffee-intro.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Cozy & Coffee welcome intro, with warm cream colors and the café name centered on screen">
-            <span class="project-preview-caption" aria-hidden="true">Welcome experience <span>↗</span></span>
-          </a>
+          <figure class="project-walkthrough">
+            <figcaption id="cozy-walkthrough-caption">Cozy &amp; Coffee walkthrough</figcaption>
+            <button class="walkthrough-playback" type="button" aria-label="Play Cozy &amp; Coffee walkthrough">
+              <video muted loop playsinline preload="none" width="1920" height="1080"
+                poster="/assets/media/cozy-coffee-intro.webp" aria-hidden="true">
+                <source src="/assets/media/cozy-coffee-walkthrough.mp4" type="video/mp4">
+              </video>
+            </button>
+          </figure>
           <div class="image-project-details">
             <div class="project-meta">
               <span class="project-cat">Coffee Shop Web Experience</span>
@@ -407,16 +415,21 @@
             </div>
             <div class="project-status">
               <span class="status-badge">Live</span>
-              <a class="btn btn-ghost" href="https://cozy-and-coffee.pages.dev/" target="_blank" rel="noopener noreferrer">View site ↗</a>
+              <a class="btn btn-ghost" href="https://cozy-and-coffee.pages.dev/" target="_blank" rel="noopener noreferrer">View site</a>
             </div>
           </div>
         </article>
 
         <article class="project-card image-project-card reveal" id="fluentFlyoutCard">
-          <a class="project-preview" href="https://github.com/unchihugo/FluentFlyout" target="_blank" rel="noopener noreferrer" aria-label="View the FluentFlyout repository on GitHub">
-            <img src="/assets/media/fluentflyout-project.webp" width="1440" height="900" loading="lazy" decoding="async" alt="FluentFlyout media controls and lock-key flyouts shown over a Windows 11-inspired blue background">
-            <span class="project-preview-caption" aria-hidden="true">Open-source contribution <span>↗</span></span>
-          </a>
+          <figure class="project-walkthrough">
+            <figcaption>FluentFlyout walkthrough</figcaption>
+            <button class="walkthrough-playback" type="button" aria-label="Play FluentFlyout walkthrough">
+              <video muted loop playsinline preload="none" width="1920" height="1080" data-silent
+                poster="/assets/media/fluentflyout-walkthrough.webp" aria-hidden="true">
+                <source src="/assets/media/fluentflyout-walkthrough.mp4" type="video/mp4">
+              </video>
+            </button>
+          </figure>
           <div class="image-project-details">
             <div class="project-meta">
               <span class="project-cat">Co-Developer &amp; Contributor</span>
@@ -424,7 +437,7 @@
               <span class="project-date">August 2026</span>
             </div>
             <h3 class="project-title">FluentFlyout</h3>
-            <p class="project-desc">Co-developed and contributed to FluentFlyout, an open-source Windows 11 utility built with Fluent 2 design. My merged PR fixed a race condition in the taskbar media flyout’s auto-hide timer.</p>
+            <p class="project-desc">An open-source Windows 11 utility for media controls and taskbar widgets. I fixed a race condition in the taskbar widget’s auto-hide timer.</p>
             <div class="project-features">
               <span class="feature-tag">Media Flyouts</span>
               <span class="feature-tag">Taskbar Widgets</span>
@@ -439,11 +452,12 @@
             </div>
             <div class="project-status">
               <span class="status-badge">PR #995 Merged</span>
-              <a class="btn btn-ghost" href="https://github.com/unchihugo/FluentFlyout/pull/995" target="_blank" rel="noopener noreferrer">View my PR ↗</a>
+              <a class="btn btn-ghost" href="https://github.com/unchihugo/FluentFlyout/pull/995" target="_blank" rel="noopener noreferrer">Read pull request</a>
             </div>
           </div>
         </article>
 
+        <template id="archivedVoltCard">
         <article class="project-card tilt-card reveal" id="voltCard">
           <div class="card-glow" aria-hidden="true"></div>
           <div>
@@ -485,33 +499,44 @@
           </div>
         </article>
 
+        </template>
         <article class="project-card image-project-card reveal" id="rtpCard">
           <div class="card-glow" aria-hidden="true"></div>
-          <a class="project-preview" href="https://red-tide-ppc.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Visit Red Tide PPC">
-            <img src="/assets/media/rtp-intro-final.webp" width="1440" height="900" loading="lazy" decoding="async" alt="Red Tide PPC's final 05 / Your Turn intro screen, showing the project title and an explore prompt">
-            <span class="project-preview-caption" aria-hidden="true">Final intro scene <span>↗</span></span>
-          </a>
+          <figure class="project-walkthrough">
+            <figcaption>Red Tide PPC</figcaption>
+            <button class="walkthrough-playback" type="button" aria-label="Play Red Tide PPC">
+              <video muted loop playsinline preload="none" width="1920" height="1080" data-silent
+                poster="/assets/media/rtp-intro-poster.webp" aria-hidden="true">
+                <source src="/assets/media/rtp-intro.mp4" type="video/mp4">
+              </video>
+            </button>
+          </figure>
           <div class="image-project-details">
             <div class="project-meta"><span class="project-cat">Community Reporting Platform</span><span class="project-dot" aria-hidden="true"></span><span class="project-date">2026</span></div>
             <h3 class="project-title">RTP — Red Tide PPC</h3>
             <p class="project-desc">A community observation and reporting platform for Puerto Princesa, Palawan. Explore coastal zones, submit observations with photos, and follow reviewed community warnings and report history. Available on the web with Android and Windows companion apps. Community observations are distinct from official laboratory-confirmed advisories.</p>
             <div class="project-features"><span class="feature-tag">Coastal Zone Map</span><span class="feature-tag">Photo Reports</span><span class="feature-tag">Human Review</span><span class="feature-tag">Report History</span></div>
-            <div class="project-status"><a class="btn btn-ghost" href="https://red-tide-ppc.vercel.app/" target="_blank" rel="noopener noreferrer">View project &rarr;</a></div>
+            <div class="project-status"><a class="btn btn-ghost" href="https://red-tide-ppc.vercel.app/" target="_blank" rel="noopener noreferrer">View project</a></div>
           </div>
         </article>
         <article class="project-card image-project-card reveal" id="medfinderCard">
           <div class="card-glow" aria-hidden="true"></div>
-          <a class="project-preview" href="https://github.com/franshessss2/medfinderph" target="_blank" rel="noopener noreferrer" aria-label="View the MedFinder PH source repository">
-            <img src="/assets/media/medfinder-landing.webp" width="1440" height="900" loading="lazy" decoding="async" alt="MedFinder PH landing page with a medicine search field and a Puerto Princesa pharmacy headline">
-            <span class="project-preview-caption" aria-hidden="true">Landing page <span>↗</span></span>
-          </a>
+          <figure class="project-walkthrough">
+            <figcaption>MedFinder PH walkthrough</figcaption>
+            <button class="walkthrough-playback" type="button" aria-label="Play MedFinder PH walkthrough">
+              <video muted loop playsinline preload="none" width="1920" height="1080" data-silent
+                poster="/assets/media/medfinder-walkthrough.webp" aria-hidden="true">
+                <source src="/assets/media/medfinder-walkthrough.mp4" type="video/mp4">
+              </video>
+            </button>
+          </figure>
           <div class="image-project-details">
             <div class="project-meta"><span class="project-cat">Medicine Search &amp; Pharmacy Reservations</span><span class="project-dot" aria-hidden="true"></span><span class="project-date">2026</span></div>
             <h3 class="project-title">MedFinder PH</h3>
             <p class="project-desc">A medicine search and pharmacy reservation system for Puerto Princesa. Includes typo-tolerant medicine search, pharmacy stock listings, reservation tracking, and an admin dashboard for stock management and payment-proof review. Built with vanilla HTML, CSS, and JavaScript, backed by Supabase authentication, PostgreSQL, and storage.</p>
             <div class="project-features"><span class="feature-tag">Medicine Search</span><span class="feature-tag">Pharmacy Stock</span><span class="feature-tag">Reservations</span><span class="feature-tag">Admin Dashboard</span></div>
             <div class="tech-stack"><span class="tech-tag">JavaScript</span><span class="tech-tag">Supabase</span><span class="tech-tag">PostgreSQL</span><span class="tech-tag">HTML/CSS</span></div>
-            <div class="project-status"><a class="btn btn-ghost" href="https://github.com/franshessss2/medfinderph" target="_blank" rel="noopener noreferrer">View repository &rarr;</a></div>
+            <div class="project-status"><a class="btn btn-ghost" href="https://medfinderph.netlify.app/" target="_blank" rel="noopener noreferrer">View site</a></div>
           </div>
         </article>
       </div>
@@ -521,6 +546,7 @@
 
 <div class="divider" role="separator"></div>
 
+<template id="archivedClients">
 <section id="clients" aria-labelledby="clients-heading">
   <div class="container clients-header">
     <div class="section-label"><span><span class="s-num">04 —</span> Client Work</span></div>
@@ -697,12 +723,13 @@
 </section>
 
 <div class="divider" role="separator"></div>
+</template>
 
 <section id="contact" aria-labelledby="contact-heading">
   <div class="container">
-    <div class="section-label"><span><span class="s-num">05 —</span> Contact</span></div>
+    <div class="section-label"><span><span class="s-num">04 —</span> Contact</span></div>
     <div class="section-title-wrap">
-      <span class="section-ghost-num" aria-hidden="true" data-number="05"></span>
+      <span class="section-ghost-num" aria-hidden="true" data-number="04"></span>
       <h2 class="section-title reveal" id="contact-heading">Get in Touch</h2>
     </div>
     <div class="contact-layout">
@@ -713,7 +740,7 @@
         <div class="contact-item reveal" hidden data-profile-employment><div class="contact-label">Status</div><div class="contact-value" style="color:var(--green);">IT Specialist @ BIR RDO 036</div></div>
         <div class="contact-item reveal"><div class="contact-label">Focus</div><div class="contact-value">Learning, building, and improving</div></div>
         <div class="contact-item reveal"><div class="contact-label">Email</div><div class="contact-value"><a href="mailto:francistarectican47@gmail.com">francistarectican47@gmail.com</a></div></div>
-        <div class="contact-item reveal"><div class="contact-label">Facebook</div><div class="contact-value"><a href="https://www.facebook.com/franshessss" target="_blank" rel="noopener">facebook.com/franshessss &#8599;</a></div></div>
+        <div class="contact-item reveal"><div class="contact-label">Facebook</div><div class="contact-value"><a href="https://www.facebook.com/franshessss" target="_blank" rel="noopener">facebook.com/franshessss</a></div></div>
       </div>
     </div>
   </div>
@@ -734,14 +761,13 @@
           <li><a href="/About/">About</a></li>
           <li><a href="#skills">Evidence</a></li>
           <li><a href="#projects">Work</a></li>
-          <li><a href="#clients">Clients</a></li>
           <li><a href="#contact">Contact</a></li>
         </ul>
       </div>
       <div>
         <div class="footer-heading">Connect</div>
         <ul class="footer-links">
-          <li><a href="https://www.facebook.com/franshessss" target="_blank" rel="noopener">Facebook &#8599;</a></li>
+          <li><a href="https://www.facebook.com/franshessss" target="_blank" rel="noopener">Facebook</a></li>
           <li><a href="mailto:francistarectican47@gmail.com">Email me</a></li>
           <li><a href="#hero">Back to top</a></li>
         </ul>
@@ -749,7 +775,7 @@
     </div>
     <div class="footer-bottom">
       <div class="footer-left"><span>&copy; 2026 Francis Tarectican</span> &mdash; Puerto Princesa City, Palawan</div>
-      <div class="footer-right"><a href="/">TheFrans &#8599;</a></div>
+      <div class="footer-right"><a href="/">TheFrans</a></div>
     </div>
   </div>
 </footer>
@@ -764,7 +790,7 @@
 <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/assets/vendor/lenis.min.js"></script>
 <script defer src="/assets/js/shared.js"></script>
-<script defer src="/assets/js/home.js"></script>
-<script type="module" src="/assets/js/build-preview.js"></script>
+<script defer src="/assets/js/home.js?v=passive-header"></script>
+<script type="module" src="/assets/js/build-preview.js?v=plain-links"></script>
 </body>
 </html>

@@ -197,7 +197,7 @@ export function initBuildPreview() {
   const status = controls.querySelector('.build-status'), action = controls.querySelector('button');
   const replay = document.createElement('button');
   replay.className = 'build-replay'; replay.type = 'button'; replay.hidden = true;
-  replay.innerHTML = '<span aria-hidden="true">↻</span> Replay build';
+  replay.textContent = 'Replay build';
   const footer = document.querySelector('footer .footer-right') || document.querySelector('footer');
   footer?.insertBefore(replay, footer.firstChild);
   document.body.append(canvas, controls);
