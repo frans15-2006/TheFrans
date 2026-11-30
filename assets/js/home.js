@@ -200,6 +200,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 function onPreloaderReady() {
   lenis.start();
+  initHeroCanvas();
   if (lightMotion) {
     initKineticHero();
     document.querySelectorAll('.marquee-row').forEach(row => {
@@ -208,7 +209,6 @@ function onPreloaderReady() {
     return;
   }
   initScanline();
-  initHeroCanvas();
   initKineticHero();
   // Reading content stays fully visible, including during fast or reverse scrolling.
   initDividers();
@@ -237,12 +237,9 @@ function initKineticHero() {
   gsap.set(['.hero-eyebrow', '.hero-sub', '.hero-cta', '.hero-scroll-indicator'], { opacity: 1, y: 0 });
   if (!noMotion) gsap.fromTo(name, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' });
 }
-function initHeroCanvas() {
-  if (isMobile || noMotion) return; // CSS hides #heroCanvas on mobile anyway — skip the GPU work
-  const canvas = document.getElementById('heroCanvas');
-  const hero = document.getElementById('hero');
+function createHeroRenderer(canvas, hero) {
   const gl = canvas.getContext('webgl2');
-  if (!gl) return; // no WebGL2 — leave canvas empty, body background still shows
+  if (!gl) return null;
 
   // Flow Field: domain-warped noise shader. Desktop/high-end tier, chosen as
   // the production background. Fullscreen-triangle trick, no vertex buffers.
@@ -298,7 +295,7 @@ void main() {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.warn('[heroCanvas] program link failed:', gl.getProgramInfoLog(program));
-    return; // leave canvas empty rather than running with broken uniforms
+    return null;
   }
   gl.useProgram(program);
 
@@ -319,30 +316,46 @@ void main() {
     canvas.height = Math.round(hero.offsetHeight * dprCap);
     gl.viewport(0, 0, canvas.width, canvas.height);
   }
-  resize();
-  window.addEventListener('resize', resize, { passive: true });
-
   const start = performance.now();
-  const desktopViewport = window.matchMedia('(min-width:769px)');
+  function draw() {
+    gl.uniform2f(uResolution, canvas.width, canvas.height);
+    gl.uniform1f(uTime, (performance.now() - start) / 1000);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  return { resize, draw };
+}
+
+function initHeroCanvas() {
+  if (navigator.connection?.saveData) return;
+  const canvas = document.getElementById('heroCanvas');
+  const hero = document.getElementById('hero');
+  const mobileViewport = window.matchMedia('(max-width:768px), (hover:none), (pointer:coarse)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const initialBounds = hero.getBoundingClientRect();
   let heroInView = initialBounds.bottom > 0 && initialBounds.top < window.innerHeight;
   let pageActive = true;
+  let renderer;
   let rafId = null;
   function shouldRender() {
-    return pageActive && heroInView && !document.hidden && desktopViewport.matches && !reducedMotion.matches;
+    return pageActive && heroInView && !document.hidden && !mobileViewport.matches && !reducedMotion.matches;
   }
   function draw() {
     rafId = null;
     if (!shouldRender()) return;
-    gl.uniform2f(uResolution, canvas.width, canvas.height);
-    gl.uniform1f(uTime, (performance.now() - start) / 1000);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    renderer.draw();
     rafId = requestAnimationFrame(draw);
   }
   function syncRendering() {
     if (shouldRender()) {
-      if (rafId === null) draw();
+      if (renderer === undefined) {
+        renderer = createHeroRenderer(canvas, hero);
+        if (renderer) {
+          renderer.resize();
+          window.addEventListener('resize', renderer.resize, { passive: true });
+          setTimeout(() => canvas.classList.add('visible'), 600);
+        }
+      }
+      if (renderer && rafId === null) draw();
     } else if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -364,12 +377,11 @@ void main() {
     window.addEventListener('resize', updateBounds, { passive: true });
   }
   document.addEventListener('visibilitychange', syncRendering);
-  desktopViewport.addEventListener('change', syncRendering);
+  mobileViewport.addEventListener('change', syncRendering);
   reducedMotion.addEventListener('change', syncRendering);
   window.addEventListener('pagehide', () => { pageActive = false; syncRendering(); });
   window.addEventListener('pageshow', () => { pageActive = true; syncRendering(); });
   syncRendering();
-  setTimeout(() => canvas.classList.add('visible'), 600);
 }
 
 function initAmbientOrb() {

@@ -406,7 +406,7 @@
     .contact-layout>*{min-width:0}
     .light-motion body::before,.light-motion body::after,
     .light-motion .orb-glow-2,.light-motion .grid-overlay,
-    .light-motion #heroCanvas,.light-motion .card-glow,
+    .light-motion .card-glow,
     .light-motion .cur-dot,.light-motion .cur-ring,.light-motion .cur-label,
     .light-motion .hero-coords,.light-motion .section-rail{display:none!important}
     .light-motion #skewWrap,.light-motion .btn{will-change:auto}
@@ -433,7 +433,7 @@
       .clients-header{padding:0 22px 32px}
     }
     @media(max-width:380px){:root{--hero-size:clamp(40px,11vw,56px)}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important}#heroCanvas{display:none}}
 
 .container{width:100%}.about-grid>*,.evidence-grid>*,.project-card>*,.footer-grid>*{min-width:0}
 .project-meta,.project-status,.evidence-proof{flex-wrap:wrap}.project-desc,.evidence-text,.footer-tagline,.footer-links a{overflow-wrap:anywhere}
@@ -470,7 +470,7 @@ nav[aria-label="Primary navigation"] .nav-inner{width:100%;max-width:none;paddin
 .header-media{order:1;flex:1 1 455px;min-width:48px;height:42px;position:relative;overflow:hidden;border:1px solid #ffffff12;border-radius:7px;background:#0d0d0c;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .header-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.8;pointer-events:none;-webkit-user-drag:none}
 @media(min-width:769px) and (max-width:1000px){nav[aria-label="Primary navigation"] .nav-inner{gap:16px}.nav-links{gap:22px}}
-.nav-links a{font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:none;padding:10px 0}
+.nav-links a{font-size:12px;font-weight:500;letter-spacing:.02em;text-transform:none;padding:10px 0;white-space:nowrap}
 .nav-links a::after{bottom:4px;transition:width .2s}
 .nav-links a[aria-current="location"]{color:var(--accent)}
 .nav-links a[aria-current="location"]::after{width:100%}

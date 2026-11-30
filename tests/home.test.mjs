@@ -289,34 +289,37 @@ test('architecture disclosure opens from evidence links and URL fragments', () =
   assert.equal(attributes['aria-hidden'], 'false');
 });
 
-function heroHarness(initialTop = 0, pixelRatio = 1) {
+function heroHarness(initialTop = 0, pixelRatio = 1, { desktop = true, reduced = false } = {}) {
   let draws = 0;
+  let contextRequests = 0;
   let observer;
   let frameNumber = 0;
   const frames = new Map();
   const documentEvents = {};
   const windowEvents = {};
   const mediaEvents = {};
-  const media = { matches: true, addEventListener: (key, fn) => { mediaEvents[key] = fn; } };
+  const media = { matches: !desktop, addEventListener: (key, fn) => { mediaEvents[key] = fn; } };
   const motionEvents = {};
-  const motion = { matches: false, addEventListener: (key, fn) => { motionEvents[key] = fn; } };
+  const motion = { matches: reduced, addEventListener: (key, fn) => { motionEvents[key] = fn; } };
   const gl = new Proxy({ drawArrays: () => draws++, getShaderParameter: () => true, getProgramParameter: () => true }, { get: (target, key) => target[key] || (() => ({})) });
   const heroEvents = {};
   const hero = { offsetWidth: 1200, offsetHeight: 900, getBoundingClientRect: () => ({ top: initialTop, bottom: initialTop + 900 }), addEventListener: (event, handler) => { heroEvents[event] = handler; } };
-  const canvas = { getContext: () => gl, classList: { add() {} } };
+  const canvas = { getContext: () => { contextRequests++; return gl; }, classList: { add() {} } };
   const document = { hidden: false, getElementById: id => id === 'hero' ? hero : canvas, addEventListener: (key, fn) => { documentEvents[key] = fn; } };
   class Observer { constructor(callback) { observer = callback; } observe() {} }
   const window = { innerHeight: 800, devicePixelRatio: pixelRatio, IntersectionObserver: Observer, matchMedia: query => query.includes('reduced-motion') ? motion : media, addEventListener: (key, fn) => { windowEvents[key] = fn; } };
   const requestAnimationFrame = callback => { frames.set(++frameNumber, callback); return frameNumber; };
   const cancelAnimationFrame = id => frames.delete(id);
-  const fn = script.slice(script.indexOf('function initHeroCanvas()'), script.indexOf('\nfunction initAmbientOrb()'));
-  vm.runInNewContext(`${fn}; initHeroCanvas();`, { isMobile: false, noMotion: false, document, window, IntersectionObserver: Observer, performance: { now: () => 0 }, requestAnimationFrame, cancelAnimationFrame, setTimeout() {} });
+  const fn = script.slice(script.indexOf('function createHeroRenderer('), script.indexOf('\nfunction initAmbientOrb()'));
+  vm.runInNewContext(`${fn}; initHeroCanvas();`, { navigator: {}, document, window, IntersectionObserver: Observer, performance: { now: () => 0 }, requestAnimationFrame, cancelAnimationFrame, setTimeout() {} });
   return {
-    get draws() { return draws; }, frames, document, canvas, heroEvents,
+    get draws() { return draws; },
+    get contextRequests() { return contextRequests; },
+    frames, document, canvas, heroEvents,
     intersect: value => observer([{ target: hero, isIntersecting: value }]),
     visibility: hidden => { document.hidden = hidden; documentEvents.visibilitychange(); },
     page: event => windowEvents[event](),
-    viewport: matches => { media.matches = matches; mediaEvents.change(); },
+    viewport: desktop => { media.matches = !desktop; mediaEvents.change(); },
     reducedMotion: matches => { motion.matches = matches; motionEvents.change(); },
     tick() { const [id, callback] = frames.entries().next().value; frames.delete(id); callback(); },
   };
@@ -366,10 +369,26 @@ test('WebGL renders only while the hero is visible in an active desktop tab', ()
 
 test('loading directly below the hero does not start WebGL until it enters the viewport', () => {
   const state = heroHarness(-1000);
+  assert.equal(state.contextRequests, 0);
   assert.equal(state.draws, 0);
   assert.equal(state.frames.size, 0);
   state.intersect(true);
   assert.equal(state.draws, 1);
+});
+
+test('a narrow hero can start on desktop after resize without a page reload', () => {
+  const state = heroHarness(0, 1, { desktop: false, reduced: true });
+  assert.equal(state.contextRequests, 0);
+  state.viewport(true);
+  assert.equal(state.contextRequests, 0, 'widening still respects reduced motion');
+  state.reducedMotion(false);
+  assert.equal(state.draws, 1);
+  state.viewport(false);
+  assert.equal(state.frames.size, 0);
+  state.viewport(true);
+  assert.equal(state.contextRequests, 1, 'returning to desktop reuses the renderer');
+  assert.equal(state.draws, 2);
+  assert.equal(state.frames.size, 1);
 });
 
 test('changing motion preference stops GPU work immediately and resumes only in a visible hero', () => {
