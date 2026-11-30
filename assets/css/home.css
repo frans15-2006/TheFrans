@@ -184,10 +184,32 @@
     .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .stat-card{
       background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);
+      background-image:linear-gradient(98deg,var(--bg-2) 20%,transparent 62%),
+        var(--about-art,none),radial-gradient(ellipse at 85% 50%,rgba(240,165,0,.065),transparent 65%);
+      background-position:center,right 4px center,center;
+      background-repeat:no-repeat;
+      background-size:100% 100%,auto 92%,100% 100%;
       padding:22px;
       transition:border-color .28s,transform .25s var(--easing-premium),box-shadow .28s;
       position:relative;overflow:hidden;
       transform-style:preserve-3d
+    }
+    .stat-card--production{
+      --about-art:url('../media/about/order-flow.webp');
+      --about-loop:url('../media/about/order-flow-loop.webp')
+    }
+    .stat-card--education{
+      --about-art:url('../media/about/year-progress.webp');
+      --about-loop:url('../media/about/year-progress-loop.webp')
+    }
+    .stat-card--client-sites{
+      --about-art:url('../media/about/client-sites.webp');
+      --about-loop:url('../media/about/client-sites-loop.webp')
+    }
+    /* Palawan coastline from Natural Earth 1:10m land data (public domain). */
+    .stat-card--palawan{
+      --about-art:url('../media/about/palawan.webp');
+      --about-loop:url('../media/about/palawan-loop.webp')
     }
     .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity .3s}
     .stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.18);border-color:rgba(240,165,0,.14)}
@@ -195,6 +217,19 @@
     .stat-num{font-size:40px;font-weight:700;color:var(--accent);letter-spacing:-.05em;line-height:1;margin-bottom:7px;font-variant-numeric:tabular-nums}
     .stat-label{font-size:9.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.12em;font-weight:500;font-family:var(--mono)}
     .edu-card{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px}
+    /* PTCI entrance, referenced from Feb 2025 Street View pano id9PfZ-A_SdFfpDdLi3nLw. */
+    .edu-card--campus{
+      --about-art:url('../media/about/ptc-entrance.webp');
+      --about-loop:url('../media/about/ptc-entrance-loop.webp');
+      background-image:linear-gradient(90deg,var(--bg-2) 38%,transparent 96%),
+        var(--about-art),radial-gradient(ellipse at 92% 43%,rgba(240,165,0,.075),transparent 62%);
+      background-position:center,right 6px top 8px,center;
+      background-repeat:no-repeat;
+      background-size:100% 100%,min(49%,176px) auto,100% 100%
+    }
+    @media(prefers-reduced-motion:no-preference){
+      .about-art-in-view{--about-art:var(--about-loop)}
+    }
     .edu-degree{font-weight:600;font-size:14px;margin-bottom:5px}
     .edu-school{color:var(--text-2);font-size:12px;margin-bottom:11px;line-height:1.5}
     .edu-badge{display:inline-block;font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:999px;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(240,165,0,.14);letter-spacing:.06em;transition:transform .25s var(--easing-premium),border-color .22s}
@@ -388,6 +423,10 @@
     }
     @media(max-width:520px){
       .stats-row{grid-template-columns:1fr 1fr}
+      .stat-card{
+        background-position:center,right 4px top 12px,center;
+        background-size:100% 100%,clamp(62px,20vw,92px) auto,100% 100%
+      }
       .hero-eyebrow{flex-direction:column;align-items:flex-start;gap:8px}
     }
     @media(prefers-reduced-motion:reduce){

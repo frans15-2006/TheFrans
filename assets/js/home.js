@@ -120,6 +120,7 @@ initSectionRail();
 initMarqueeControls();
 initHeaderScroll();
 initHeaderMedia();
+initAboutArtwork();
 
 for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playback')) {
   const walkthroughVideo = walkthroughPlayback.querySelector('video');
@@ -177,6 +178,17 @@ function initHeaderScroll() {
     header.classList.toggle('nav-scrolled', pastHero);
   }, { rootMargin: '-96px 0px 0px 0px', threshold: 0 });
   observer.observe(hero);
+}
+
+function initAboutArtwork() {
+  if (!('IntersectionObserver' in window)) return;
+  const visibleRatio = 0.35;
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(({ target, intersectionRatio }) => {
+      target.classList.toggle('about-art-in-view', intersectionRatio >= visibleRatio);
+    });
+  }, { threshold: visibleRatio });
+  document.querySelectorAll('.stats-row .stat-card, .edu-card--campus').forEach(card => observer.observe(card));
 }
 
 function initMarqueeControls() {
