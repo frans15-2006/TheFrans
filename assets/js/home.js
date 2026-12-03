@@ -122,6 +122,10 @@ initHeaderScroll();
 initHeaderMedia();
 initAboutArtwork();
 
+document.querySelectorAll('#rtpCard .project-collaborators > li').forEach(tile => {
+  tile.addEventListener('contextmenu', event => event.preventDefault());
+});
+
 for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playback')) {
   const walkthroughVideo = walkthroughPlayback.querySelector('video');
   const walkthroughTitle = walkthroughPlayback.parentElement.querySelector('figcaption').textContent;
@@ -253,8 +257,7 @@ function createHeroRenderer(canvas, hero) {
   const gl = canvas.getContext('webgl2');
   if (!gl) return null;
 
-  // Flow Field: domain-warped noise shader. Desktop/high-end tier, chosen as
-  // the production background. Fullscreen-triangle trick, no vertex buffers.
+  // Domain-warped flow field drawn with a fullscreen triangle.
   const VERT = `#version 300 es
 void main() {
   vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -264,6 +267,7 @@ void main() {
 precision highp float;
 uniform vec2 uResolution;
 uniform float uTime;
+uniform float uQuiet;
 uniform vec3 uColorBg;
 uniform vec3 uColorAccent;
 uniform vec3 uColorHighlight;
@@ -286,9 +290,9 @@ void main() {
   vec2 p = uv * 3.0;
   float t = uTime * 0.06;
   vec2 warp = vec2(fbm(p + t), fbm(p + vec2(1.7, 4.2) - t));
-  float n = fbm(p + 3.0 * warp);
-  vec3 color = mix(uColorBg, uColorAccent, smoothstep(0.2, 0.7, n) * 0.30);
-  color = mix(color, uColorHighlight, smoothstep(0.75, 0.95, n) * 0.08);
+  float n = fbm(p + mix(3.0, 1.3, uQuiet) * warp);
+  vec3 color = mix(uColorBg, uColorAccent, smoothstep(0.2, 0.7, n) * 0.30 * mix(1.0, 0.90, uQuiet));
+  color = mix(color, uColorHighlight, smoothstep(0.75, 0.95, n) * 0.08 * mix(1.0, 0.20, uQuiet));
   outColor = vec4(color, 1.0);
 }`;
 
@@ -320,13 +324,16 @@ void main() {
   gl.uniform3fv(gl.getUniformLocation(program, 'uColorHighlight'), hexToRgb01('#eaeaea'));
   const uResolution = gl.getUniformLocation(program, 'uResolution');
   const uTime = gl.getUniformLocation(program, 'uTime');
+  const uQuiet = gl.getUniformLocation(program, 'uQuiet');
 
-  // Slow ambient waves do not need a high-DPI framebuffer.
-  const dprCap = Math.min(window.devicePixelRatio || 1, 1);
-  function resize() {
-    canvas.width = Math.round(hero.offsetWidth * dprCap);
-    canvas.height = Math.round(hero.offsetHeight * dprCap);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+  function resize(quiet) {
+    const scale = Math.min(window.devicePixelRatio || 1, quiet ? 0.5 : 1);
+    const width = Math.max(1, Math.round(hero.offsetWidth * scale));
+    const height = Math.max(1, Math.round(hero.offsetHeight * scale));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    gl.viewport(0, 0, width, height);
+    gl.uniform1f(uQuiet, quiet ? 1 : 0);
   }
   const start = performance.now();
   function draw() {
@@ -348,26 +355,36 @@ function initHeroCanvas() {
   let pageActive = true;
   let renderer;
   let rafId = null;
+  let lastDrawAt = -Infinity;
+  const mobileFrameInterval = 32;
   function shouldRender() {
-    return pageActive && heroInView && !document.hidden && !mobileViewport.matches && !reducedMotion.matches;
+    return pageActive && heroInView && !document.hidden && !reducedMotion.matches
+      && !document.documentElement.classList.contains('phone-welcome-open');
   }
-  function draw() {
+  function resize() {
+    if (!renderer || !shouldRender()) return;
+    renderer.resize(mobileViewport.matches);
+    lastDrawAt = -Infinity;
+  }
+  function draw(now = performance.now()) {
     rafId = null;
     if (!shouldRender()) return;
-    renderer.draw();
+    if (!mobileViewport.matches || now - lastDrawAt >= mobileFrameInterval) {
+      renderer.draw();
+      lastDrawAt = now;
+    }
     rafId = requestAnimationFrame(draw);
   }
   function syncRendering() {
     if (shouldRender()) {
       if (renderer === undefined) {
         renderer = createHeroRenderer(canvas, hero);
-        if (renderer) {
-          renderer.resize();
-          window.addEventListener('resize', renderer.resize, { passive: true });
-          setTimeout(() => canvas.classList.add('visible'), 600);
-        }
+        if (renderer) setTimeout(() => canvas.classList.add('visible'), 600);
       }
-      if (renderer && rafId === null) draw();
+      if (renderer && rafId === null) {
+        resize();
+        draw();
+      }
     } else if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -388,8 +405,10 @@ function initHeroCanvas() {
     window.addEventListener('scroll', updateBounds, { passive: true });
     window.addEventListener('resize', updateBounds, { passive: true });
   }
+  window.addEventListener('resize', resize, { passive: true });
   document.addEventListener('visibilitychange', syncRendering);
-  mobileViewport.addEventListener('change', syncRendering);
+  document.addEventListener('portfolio-welcome-close', syncRendering);
+  mobileViewport.addEventListener('change', resize);
   reducedMotion.addEventListener('change', syncRendering);
   window.addEventListener('pagehide', () => { pageActive = false; syncRendering(); });
   window.addEventListener('pageshow', () => { pageActive = true; syncRendering(); });

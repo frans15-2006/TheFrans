@@ -155,7 +155,7 @@
     .btn-ghost{background:transparent;border:1px solid var(--border-mid);color:var(--text-2);box-shadow:0 0 0 0 rgba(240,165,0,0)}
     .btn-ghost:hover{border-color:rgba(255,255,255,.18);color:var(--text);background:var(--bg-3);box-shadow:0 0 0 4px rgba(240,165,0,.05)}
     #hero{min-height:100svh;display:flex;align-items:center;padding:120px 0 88px;position:relative;overflow:hidden}
-    #heroCanvas{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease;z-index:0}
+    #heroCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.4s ease;z-index:0}
     #heroCanvas.visible{opacity:1}
     #hero::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(8,8,8,.9) 0%,rgba(8,8,8,.82) 62%,rgba(8,8,8,.58) 100%)}
     .hero-content{position:relative;z-index:2}
@@ -306,8 +306,8 @@
     .project-desc{color:var(--text-2);font-size:13.5px;line-height:1.8;margin-bottom:18px}
     .project-collaboration{margin-bottom:18px}
     .project-collaboration p{margin-bottom:8px;color:var(--text-2);font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-    .project-collaborators{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:310px;list-style:none}
-    .project-collaborators li{display:grid;place-items:center;aspect-ratio:2.15;padding:6px 9px;border:1px solid var(--border);border-radius:9px;background:#fff}
+    .project-collaborators{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:232px;list-style:none}
+    .project-collaborators li{display:grid;place-items:center;aspect-ratio:2.15;padding:4px 6px;border:1px solid var(--border);border-radius:8px;background:#fff;-webkit-touch-callout:none}
     .project-collaborators .collaborator-dict{background:#111d2b}
     .project-collaborators img{display:block;width:100%;height:auto;object-fit:contain}
     .project-features{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
@@ -423,7 +423,6 @@
       .contact-layout{grid-template-columns:1fr;gap:36px}
       .hero-scroll-indicator{display:none}
       .hero-coords{display:none}
-      #heroCanvas{display:none}
       .section-ghost-num{display:none}
       .project-reveal-stage{perspective:none}
     }

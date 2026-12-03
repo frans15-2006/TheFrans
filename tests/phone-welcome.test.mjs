@@ -35,6 +35,8 @@ test('phone browsers get the welcome while desktop browsers and unsupported dial
     const h = setup(options);
     assert.equal(h.dialog.open, true);
     assert.equal(h.classes.has('phone-welcome-open'), true);
+    assert.match(h.dialog.innerHTML, />Copy portfolio link<\/button>/);
+    assert.match(h.dialog.innerHTML, />Continue on phone<\/button>/);
   }
   assert.equal(setup({ dialogSupported: false }).children.length, 0);
   assert.equal(setup({ stored: true }).children.length, 0);

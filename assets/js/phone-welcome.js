@@ -18,8 +18,8 @@
     <h2 id="phone-welcome-title">Experience the<br>full portfolio.</h2>
     <p id="phone-welcome-description">Best viewed on a laptop or desktop for the complete layout and motion.</p>
     <div class="phone-welcome-actions">
-      <button class="phone-welcome-copy" type="button" autofocus>Copy portfolio link <span aria-hidden="true">↗</span></button>
-      <button class="phone-welcome-continue" type="button">Continue on phone <span aria-hidden="true">→</span></button>
+      <button class="phone-welcome-copy" type="button" autofocus>Copy portfolio link</button>
+      <button class="phone-welcome-continue" type="button">Continue on phone</button>
     </div>
     <p class="phone-welcome-status" role="status" aria-live="polite"></p>
     <label class="phone-welcome-fallback" hidden>Portfolio link<input type="text" value="https://thefrans.vercel.app/" readonly></label>
