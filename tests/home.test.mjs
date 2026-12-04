@@ -173,6 +173,75 @@ test('mobile navigation releases scroll lock on resize, contact, and leaving the
   assert.equal(stopped, false);
 });
 
+test('walkthroughs follow scroll visibility and pointer clicks keep playback running', () => {
+  const preference = { matches: false };
+  const cards = [true, false].map(hasAudio => {
+    const handlers = {};
+    const video = {
+      paused: true,
+      muted: true,
+      hasAttribute: name => name === 'data-silent' && !hasAudio,
+      addEventListener: (event, fn) => { handlers[event] = fn; },
+      play() { this.paused = false; return Promise.resolve(); },
+      pause() { this.paused = true; },
+    };
+    const button = {
+      parentElement: { querySelector: () => ({ textContent: 'Walkthrough' }) },
+      querySelector: () => video,
+      addEventListener: (event, fn) => { handlers[event] = fn; },
+    };
+    return { video, button, handlers, hasAudio };
+  });
+  const observers = new Map();
+  class Observer {
+    constructor(callback, options) {
+      assert.equal(options.threshold, 0.5);
+      this.callback = callback;
+    }
+    observe(video) { observers.set(video, ratio => this.callback([{ intersectionRatio: ratio }])); }
+  }
+  const start = script.indexOf('const walkthroughMotionPreference =');
+  const end = script.indexOf('\nfunction initHeaderMedia()', start);
+  vm.runInNewContext(script.slice(start, end), {
+    document: { querySelectorAll: () => cards.map(card => card.button) },
+    matchMedia: () => preference,
+    IntersectionObserver: Observer,
+  });
+
+  for (const { video, handlers, hasAudio } of cards) {
+    const show = observers.get(video);
+    assert.equal(video.paused, true);
+    show(0.5);
+    assert.equal(video.paused, false);
+    handlers.click({ detail: 1 });
+    assert.equal(video.paused, false);
+    assert.equal(video.muted, !hasAudio);
+    assert.equal(video.volume, 0.25);
+    handlers.click({ detail: 2 });
+    assert.equal(video.paused, false);
+    handlers.click({ detail: 0 });
+    assert.equal(video.paused, true, 'keyboard and assistive activation can pause');
+    show(0);
+    show(0.6);
+    assert.equal(video.paused, false);
+    show(0.49);
+    assert.equal(video.paused, true);
+    let contextMenuPrevented = false;
+    handlers.contextmenu({ preventDefault: () => { contextMenuPrevented = true; } });
+    assert.equal(contextMenuPrevented, true);
+  }
+
+  preference.matches = true;
+  for (const { video, handlers } of cards) {
+    observers.get(video)(0.5);
+    assert.equal(video.paused, true, 'reduced motion disables scroll autoplay');
+    handlers.click({ detail: 1 });
+    assert.equal(video.paused, false, 'a user can start playback explicitly');
+    handlers.click({ detail: 1 });
+    assert.equal(video.paused, true, 'a user can also stop manually started playback');
+  }
+});
+
 test('the decorative header GIF autoplays and respects reduced motion without a playback control', () => {
   const fn = script.slice(script.indexOf('function initHeaderMedia()'), script.indexOf('function initHeaderScroll()'));
   function setup(reduced = false) {

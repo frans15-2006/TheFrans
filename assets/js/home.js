@@ -126,6 +126,7 @@ document.querySelectorAll('#rtpCard .project-collaborators > li').forEach(tile =
   tile.addEventListener('contextmenu', event => event.preventDefault());
 });
 
+const walkthroughMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playback')) {
   const walkthroughVideo = walkthroughPlayback.querySelector('video');
   const walkthroughTitle = walkthroughPlayback.parentElement.querySelector('figcaption').textContent;
@@ -138,18 +139,19 @@ for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playba
   const visibility = new IntersectionObserver(([entry]) => {
     if (entry.intersectionRatio < 0.5) {
       walkthroughVideo.pause();
-    } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    } else if (!walkthroughMotionPreference.matches) {
       walkthroughVideo.play().catch(() => {});
     }
   }, { threshold: 0.5 });
   visibility.observe(walkthroughVideo);
   walkthroughVideo.addEventListener('contextmenu', event => event.preventDefault());
-  walkthroughPlayback.addEventListener('click', () => {
+  walkthroughPlayback.addEventListener('click', event => {
     if ((hasAudio && walkthroughVideo.muted) || walkthroughVideo.paused) {
       if (hasAudio) walkthroughVideo.muted = false;
       walkthroughVideo.play().catch(() => {});
+    } else if (event.detail === 0 || walkthroughMotionPreference.matches) {
+      walkthroughVideo.pause();
     }
-    else walkthroughVideo.pause();
   });
   walkthroughVideo.addEventListener('play', updateWalkthroughLabel);
   walkthroughVideo.addEventListener('pause', updateWalkthroughLabel);
