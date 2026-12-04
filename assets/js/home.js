@@ -253,7 +253,7 @@ function initKineticHero() {
   gsap.set(['.hero-eyebrow', '.hero-sub', '.hero-cta', '.hero-scroll-indicator'], { opacity: 1, y: 0 });
   if (!noMotion) gsap.fromTo(name, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, clearProps: 'transform,opacity' });
 }
-function createHeroRenderer(canvas, hero) {
+function createHeroRenderer(canvas, frame) {
   const gl = canvas.getContext('webgl2');
   if (!gl) return null;
 
@@ -328,8 +328,8 @@ void main() {
 
   function resize(quiet) {
     const scale = Math.min(window.devicePixelRatio || 1, quiet ? 0.5 : 1);
-    const width = Math.max(1, Math.round(hero.offsetWidth * scale));
-    const height = Math.max(1, Math.round(hero.offsetHeight * scale));
+    const width = Math.max(1, Math.round(frame.clientWidth * scale));
+    const height = Math.max(1, Math.round(frame.clientHeight * scale));
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     gl.viewport(0, 0, width, height);
@@ -347,18 +347,26 @@ void main() {
 function initHeroCanvas() {
   if (navigator.connection?.saveData) return;
   const canvas = document.getElementById('heroCanvas');
+  const scene = document.getElementById('landingScene');
   const hero = document.getElementById('hero');
+  if (!canvas || !scene || !hero) return;
+  const frame = canvas.parentElement;
   const mobileViewport = window.matchMedia('(max-width:768px), (hover:none), (pointer:coarse)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const initialBounds = hero.getBoundingClientRect();
-  let heroInView = initialBounds.bottom > 0 && initialBounds.top < window.innerHeight;
+  function inViewport(element) {
+    const bounds = element.getBoundingClientRect();
+    return bounds.bottom > 0 && bounds.top < window.innerHeight;
+  }
+  let sceneInView = inViewport(scene);
+  let heroInView = inViewport(hero);
   let pageActive = true;
   let renderer;
   let rafId = null;
   let lastDrawAt = -Infinity;
   const mobileFrameInterval = 32;
+  const readingFrameInterval = 42;
   function shouldRender() {
-    return pageActive && heroInView && !document.hidden && !reducedMotion.matches
+    return pageActive && sceneInView && !document.hidden && !reducedMotion.matches
       && !document.documentElement.classList.contains('phone-welcome-open');
   }
   function resize() {
@@ -369,7 +377,8 @@ function initHeroCanvas() {
   function draw(now = performance.now()) {
     rafId = null;
     if (!shouldRender()) return;
-    if (!mobileViewport.matches || now - lastDrawAt >= mobileFrameInterval) {
+    const frameInterval = mobileViewport.matches ? mobileFrameInterval : (heroInView ? 0 : readingFrameInterval);
+    if (now - lastDrawAt >= frameInterval) {
       renderer.draw();
       lastDrawAt = now;
     }
@@ -378,7 +387,7 @@ function initHeroCanvas() {
   function syncRendering() {
     if (shouldRender()) {
       if (renderer === undefined) {
-        renderer = createHeroRenderer(canvas, hero);
+        renderer = createHeroRenderer(canvas, frame);
         if (renderer) setTimeout(() => canvas.classList.add('visible'), 600);
       }
       if (renderer && rafId === null) {
@@ -392,14 +401,18 @@ function initHeroCanvas() {
   }
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
-      heroInView = entries.some(entry => entry.target === hero && entry.isIntersecting);
+      for (const { target, isIntersecting } of entries) {
+        if (target === scene) sceneInView = isIntersecting;
+        if (target === hero) heroInView = isIntersecting;
+      }
       syncRendering();
     });
+    observer.observe(scene);
     observer.observe(hero);
   } else {
     const updateBounds = () => {
-      const bounds = hero.getBoundingClientRect();
-      heroInView = bounds.bottom > 0 && bounds.top < window.innerHeight;
+      sceneInView = inViewport(scene);
+      heroInView = inViewport(hero);
       syncRendering();
     };
     window.addEventListener('scroll', updateBounds, { passive: true });

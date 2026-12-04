@@ -70,7 +70,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/fonts.css" />
   <link rel="stylesheet" href="/assets/vendor/lenis.css" />
-  <link rel="stylesheet" href="/assets/css/home.css?v=flagship-actions" />
+  <link rel="stylesheet" href="/assets/css/home.css?v=landing-background" />
   <link rel="stylesheet" href="/assets/css/build-preview.css" />
   <link rel="stylesheet" href="/assets/css/shared.css" />
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
@@ -120,8 +120,13 @@
 </nav>
 
 <div id="skewWrap">
+<div class="landing-scene" id="landingScene">
+  <div class="landing-backdrop" aria-hidden="true">
+    <div class="landing-frame">
+      <canvas id="heroCanvas"></canvas>
+    </div>
+  </div>
 <header id="hero">
-  <canvas id="heroCanvas" aria-hidden="true"></canvas>
   <div class="container hero-content">
     <div class="hero-eyebrow">
       <div class="hero-avail" hidden data-profile-employment><div class="hero-avail-dot"></div><span>IT Specialist @ BIR RDO 036</span></div>
@@ -756,7 +761,7 @@
 </section>
 </main>
 
-<footer>
+<footer id="footer">
   <div class="container">
     <div class="footer-grid">
       <div>
@@ -789,6 +794,7 @@
   </div>
 </footer>
 </div>
+</div>
 
 
 
@@ -799,7 +805,7 @@
 <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/assets/vendor/lenis.min.js"></script>
 <script defer src="/assets/js/shared.js"></script>
-<script defer src="/assets/js/home.js?v=compact-rtp-badges"></script>
+<script defer src="/assets/js/home.js?v=landing-background"></script>
 <script type="module" src="/assets/js/build-preview.js?v=plain-links"></script>
 </body>
 </html>

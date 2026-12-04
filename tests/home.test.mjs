@@ -289,7 +289,7 @@ test('architecture disclosure opens from evidence links and URL fragments', () =
   assert.equal(attributes['aria-hidden'], 'false');
 });
 
-function heroHarness(initialTop = 0, pixelRatio = 1, { desktop = true, reduced = false, welcome = false, saveData = false } = {}) {
+function heroHarness({ top = 0, pixelRatio = 1, desktop = true, reduced = false, welcome = false, saveData = false } = {}) {
   let draws = 0;
   let contextRequests = 0;
   let observer;
@@ -307,15 +307,29 @@ function heroHarness(initialTop = 0, pixelRatio = 1, { desktop = true, reduced =
     drawArrays: () => draws++, getShaderParameter: () => true, getProgramParameter: () => true,
     getUniformLocation: (_, name) => name, uniform1f: (name, value) => uniforms.set(name, value),
   }, { get: (target, key) => target[key] || (() => ({})) });
+  const sceneEvents = {};
   const heroEvents = {};
-  const hero = { offsetWidth: 1200, offsetHeight: 900, getBoundingClientRect: () => ({ top: initialTop, bottom: initialTop + 900 }), addEventListener: (event, handler) => { heroEvents[event] = handler; } };
-  const canvas = { getContext: () => { contextRequests++; return gl; }, classList: { add() {} } };
+  const scene = {
+    getBoundingClientRect: () => ({ top, bottom: top + 5500 }),
+    addEventListener: (key, fn) => { sceneEvents[key] = fn; },
+  };
+  const hero = {
+    getBoundingClientRect: () => ({ top, bottom: top + 900 }),
+    addEventListener: (key, fn) => { heroEvents[key] = fn; },
+  };
+  const frame = { clientWidth: 1200, clientHeight: 800 };
+  const canvas = { parentElement: frame, getContext: () => { contextRequests++; return gl; }, classList: { add() {} } };
+  const elements = { landingScene: scene, hero, heroCanvas: canvas };
   const document = {
     hidden: false, documentElement: { classList: { contains: name => welcome && name === 'phone-welcome-open' } },
-    getElementById: id => id === 'hero' ? hero : canvas,
+    getElementById: id => elements[id],
     addEventListener: (key, fn) => { documentEvents[key] = fn; },
   };
-  class Observer { constructor(callback) { observer = callback; } observe() {} }
+  const observed = [];
+  class Observer {
+    constructor(callback) { observer = callback; }
+    observe(target) { observed.push(target); }
+  }
   const window = { innerHeight: 800, devicePixelRatio: pixelRatio, IntersectionObserver: Observer, matchMedia: query => query.includes('reduced-motion') ? motion : media, addEventListener: (key, fn) => { windowEvents[key] = fn; } };
   const requestAnimationFrame = callback => { frames.set(++frameNumber, callback); return frameNumber; };
   const cancelAnimationFrame = id => frames.delete(id);
@@ -324,8 +338,11 @@ function heroHarness(initialTop = 0, pixelRatio = 1, { desktop = true, reduced =
   return {
     get draws() { return draws; },
     get contextRequests() { return contextRequests; },
-    frames, document, canvas, heroEvents, uniforms,
-    intersect: value => observer([{ target: hero, isIntersecting: value }]),
+    frames, canvas, sceneEvents, heroEvents, documentEvents, windowEvents, uniforms,
+    observedScene: () => observed.includes(scene),
+    observedHero: () => observed.includes(hero),
+    intersectScene: value => observer([{ target: scene, isIntersecting: value }]),
+    intersectHero: value => observer([{ target: hero, isIntersecting: value }]),
     visibility: hidden => { document.hidden = hidden; documentEvents.visibilitychange(); },
     page: event => windowEvents[event](),
     viewport: desktop => { media.matches = !desktop; mediaEvents.change(); },
@@ -340,55 +357,94 @@ function heroHarness(initialTop = 0, pixelRatio = 1, { desktop = true, reduced =
   };
 }
 
+test('one decorative background frame spans the hero, main content, and footer', () => {
+  assert.equal((html.match(/<canvas\b[^>]*\bid="heroCanvas"/g) ?? []).length, 1);
+  assert.match(html, /id="landingScene">\s*<div class="landing-backdrop" aria-hidden="true">\s*<div class="landing-frame">\s*<canvas id="heroCanvas"><\/canvas>\s*<\/div>\s*<\/div>\s*<header id="hero">[\s\S]*?<main id="main-content"[\s\S]*?<\/main>\s*<footer id="footer">[\s\S]*?<\/footer>\s*<\/div>/);
+  assert.match(css, /\.landing-frame\s*\{[^}]*position:\s*sticky/);
+});
+
 test('ambient waves have no pointer controls and avoid high-DPI framebuffer multiplication', () => {
-  const state = heroHarness(0, 2);
-  assert.equal(state.heroEvents.mousemove, undefined);
-  assert.equal(state.heroEvents.pointermove, undefined);
+  const state = heroHarness({ pixelRatio: 2 });
+  for (const handlers of [state.sceneEvents, state.heroEvents, state.documentEvents, state.windowEvents]) {
+    assert.equal(handlers.mousemove, undefined);
+    assert.equal(handlers.pointermove, undefined);
+  }
   assert.equal(state.canvas.width, 1200);
-  assert.equal(state.canvas.height, 900);
+  assert.equal(state.canvas.height, 800, 'uses the frame height rather than the hero or scene height');
   assert.equal(state.draws, 1);
   state.tick();
   assert.equal(state.draws, 2, 'ambient motion continues without pointer events');
 });
 
-test('WebGL renders only while the hero is visible in an active tab', () => {
+test('the shared shader continues below the hero at a lower frame rate and stops outside the scene', () => {
   const state = heroHarness();
+  assert.equal(state.observedScene(), true);
+  assert.equal(state.observedHero(), true);
   assert.equal(state.draws, 1);
-  assert.equal(state.frames.size, 1);
   state.tick();
   assert.equal(state.draws, 2);
+  const heroTime = state.uniforms.get('uTime');
+  state.intersectHero(false);
+  state.tick(100);
+  const contentDraws = state.draws;
+  assert.ok(contentDraws > 2, 'the same animation continues inside the main content');
+  assert.ok(state.uniforms.get('uTime') > heroTime, 'the shader clock carries through the hero boundary');
+  assert.equal(state.contextRequests, 1);
+  state.tick(16);
+  state.tick(25);
+  assert.equal(state.draws, contentDraws);
+  state.tick(1);
+  assert.equal(state.draws, contentDraws + 1, 'content draws at the 42ms threshold');
   assert.equal(state.frames.size, 1);
   const staleCallback = state.frames.values().next().value;
-  state.intersect(false);
+  state.intersectScene(false);
   assert.equal(state.frames.size, 0);
   staleCallback();
-  assert.equal(state.draws, 2);
+  assert.equal(state.draws, contentDraws + 1);
   assert.equal(state.frames.size, 0);
+  state.intersectScene(true);
+  assert.equal(state.draws, contentDraws + 2);
+  assert.equal(state.contextRequests, 1, 'reentering the scene reuses the renderer');
+});
+
+test('the shared shader suspends in inactive tabs and resumes a single render loop', () => {
+  const state = heroHarness();
+  state.intersectHero(false);
   state.visibility(true);
-  state.intersect(true);
-  assert.equal(state.draws, 2);
+  assert.equal(state.frames.size, 0);
+  state.intersectScene(false);
+  state.intersectScene(true);
+  assert.equal(state.draws, 1);
   state.visibility(false);
-  assert.equal(state.draws, 3);
+  assert.equal(state.draws, 2);
   state.visibility(false);
   assert.equal(state.frames.size, 1, 'must not create duplicate render loops');
   state.page('pagehide');
   assert.equal(state.frames.size, 0);
   state.page('pageshow');
-  assert.equal(state.draws, 4);
+  assert.equal(state.draws, 3);
   assert.equal(state.frames.size, 1);
 });
 
-test('loading directly below the hero does not start WebGL until it enters the viewport', () => {
-  const state = heroHarness(-1000);
-  assert.equal(state.contextRequests, 0);
-  assert.equal(state.draws, 0);
-  assert.equal(state.frames.size, 0);
-  state.intersect(true);
-  assert.equal(state.draws, 1);
+test('loading directly in the content or footer uses the 42ms frame budget', () => {
+  const content = heroHarness({ top: -1000 });
+  const footer = heroHarness({ top: -5100 });
+  for (const state of [content, footer]) {
+    assert.equal(state.contextRequests, 1);
+    assert.equal(state.draws, 1);
+    state.tick(41);
+    assert.equal(state.draws, 1);
+    state.tick(1);
+    assert.equal(state.draws, 2);
+  }
+  const outside = heroHarness({ top: -5600 });
+  assert.equal(outside.contextRequests, 0);
+  assert.equal(outside.draws, 0);
+  assert.equal(outside.frames.size, 0);
 });
 
 test('viewport changes reuse the renderer and still respect reduced motion', () => {
-  const state = heroHarness(0, 1, { desktop: false, reduced: true });
+  const state = heroHarness({ desktop: false, reduced: true });
   assert.equal(state.contextRequests, 0);
   state.viewport(true);
   assert.equal(state.contextRequests, 0, 'widening still respects reduced motion');
@@ -406,24 +462,32 @@ test('viewport changes reuse the renderer and still respect reduced motion', () 
   assert.equal(state.frames.size, 1);
 });
 
-test('phone waves start after the welcome and draw fewer, smaller frames', () => {
-  const state = heroHarness(0, 2, { desktop: false, welcome: true });
+test('phone waves start after the welcome and keep their smaller frame budget throughout the scene', () => {
+  const state = heroHarness({ desktop: false, pixelRatio: 2, welcome: true });
   assert.equal(state.contextRequests, 0);
   state.dismissWelcome();
   assert.equal(state.canvas.width, 600);
-  assert.equal(state.canvas.height, 450);
+  assert.equal(state.canvas.height, 400);
   assert.equal(state.uniforms.get('uQuiet'), 1);
   assert.equal(state.draws, 1);
   state.tick();
   assert.equal(state.draws, 1, 'skips a frame at high refresh rates');
   state.tick();
   assert.equal(state.draws, 2);
+  state.intersectHero(false);
+  state.tick(100);
+  const contentDraws = state.draws;
+  assert.ok(contentDraws > 2);
+  state.tick();
+  assert.equal(state.draws, contentDraws);
+  state.tick();
+  assert.equal(state.draws, contentDraws + 1, 'phone content uses the same 32ms threshold as the hero');
   state.reducedMotion(true);
   assert.equal(state.frames.size, 0);
-  assert.equal(heroHarness(0, 1, { desktop: false, saveData: true }).contextRequests, 0);
+  assert.equal(heroHarness({ desktop: false, saveData: true }).contextRequests, 0);
 });
 
-test('changing motion preference stops GPU work immediately and resumes only in a visible hero', () => {
+test('changing motion preference stops GPU work immediately and resumes only in the active visible scene', () => {
   const state = heroHarness();
   const staleFrame = [...state.frames.values()][0];
   state.reducedMotion(true);
@@ -442,7 +506,8 @@ test('changing motion preference stops GPU work immediately and resumes only in 
 test('the brightest shader output behind the scrim preserves readable hero contrast', () => {
   const goldStrength = Number(/smoothstep\(0\.2, 0\.7, n\) \* ([\d.]+)/.exec(script)[1]);
   const highlightStrength = Number(/smoothstep\(0\.75, 0\.95, n\) \* ([\d.]+)/.exec(script)[1]);
-  const scrimOpacity = Number(/rgba\(8,8,8,([\d.]+)\) 100%/.exec(css)[1]);
+  const scrimRule = /\.landing-frame::after\s*\{([^}]*)\}/.exec(css)[1];
+  const scrimOpacity = Number(/rgba\(8,\s*8,\s*8,\s*([\d.]+)\) 100%/.exec(scrimRule)[1]);
   const bg = [8, 8, 8], gold = [240, 165, 0], white = [234, 234, 234];
   const brightest = bg.map((value, i) => ((value * (1 - goldStrength) + gold[i] * goldStrength) * (1 - highlightStrength) + white[i] * highlightStrength) * (1 - scrimOpacity) + 8 * scrimOpacity);
   const luminance = rgb => rgb.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
