@@ -70,7 +70,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/fonts.css" />
   <link rel="stylesheet" href="/assets/vendor/lenis.css" />
-  <link rel="stylesheet" href="/assets/css/home.css?v=project-backgrounds" />
+  <link rel="stylesheet" href="/assets/css/home.css?v=portfolio-fixes" />
   <link rel="stylesheet" href="/assets/css/build-preview.css" />
   <link rel="stylesheet" href="/assets/css/shared.css" />
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
@@ -94,11 +94,11 @@
 <div class="orb-glow-2" aria-hidden="true"></div>
 
 <nav class="section-rail" id="sectionRail" aria-label="Section progress">
-  <button class="rail-dot" type="button" data-target="#hero"><span class="rail-label">Home</span></button>
-  <button class="rail-dot" type="button" data-target="#about"><span class="rail-label">About</span></button>
-  <button class="rail-dot" type="button" data-target="#skills"><span class="rail-label">Evidence</span></button>
-  <button class="rail-dot" type="button" data-target="#projects"><span class="rail-label">Work</span></button>
-  <button class="rail-dot" type="button" data-target="#contact"><span class="rail-label">Contact</span></button>
+  <a class="rail-dot" href="#hero"><span class="rail-label">Home</span></a>
+  <a class="rail-dot" href="#about"><span class="rail-label">About</span></a>
+  <a class="rail-dot" href="#skills"><span class="rail-label">Evidence</span></a>
+  <a class="rail-dot" href="#projects"><span class="rail-label">Work</span></a>
+  <a class="rail-dot" href="#contact"><span class="rail-label">Contact</span></a>
 </nav>
 
 <nav aria-label="Primary navigation">
@@ -107,15 +107,15 @@
     <span class="header-media" aria-hidden="true">
       <img id="headerMediaImage" src="/assets/media/amber-signal-still.png" data-animation="/assets/media/amber-signal.gif" data-poster="/assets/media/amber-signal-still.png" width="960" height="96" alt="" draggable="false">
     </span>
-    <a href="#contact" class="nav-contact">Contact</a>
-    <button class="nav-hamburger" id="navHamburger" type="button" aria-controls="navLinks" aria-label="Toggle navigation" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
     <ul class="nav-links" id="navLinks" role="list">
       <li><a href="#about" data-scramble="Who I Am">Who I Am</a></li>
       <li><a href="#skills" data-scramble="Evidence">Evidence</a></li>
       <li><a href="#projects" data-scramble="Work">Work</a></li>
     </ul>
+    <a href="#contact" class="nav-contact">Contact</a>
+    <button class="nav-hamburger" id="navHamburger" type="button" aria-controls="navLinks" aria-label="Toggle navigation" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </nav>
 
@@ -772,7 +772,7 @@
       <div>
         <div class="footer-heading">Navigate</div>
         <ul class="footer-links">
-          <li><a href="/About/">About</a></li>
+          <li><a href="#about">About</a></li>
           <li><a href="#skills">Evidence</a></li>
           <li><a href="#projects">Work</a></li>
           <li><a href="#contact">Contact</a></li>
@@ -805,7 +805,7 @@
 <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/assets/vendor/lenis.min.js"></script>
 <script defer src="/assets/js/shared.js"></script>
-<script defer src="/assets/js/home.js?v=walkthrough-autoplay"></script>
+<script defer src="/assets/js/home.js?v=portfolio-fixes"></script>
 <script type="module" src="/assets/js/build-preview.js?v=plain-links"></script>
 </body>
 </html>

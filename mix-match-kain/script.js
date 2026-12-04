@@ -354,6 +354,7 @@ function closeModal() {
     cart = [];
     updateCart();
     document.getElementById('cust-name').value = '';
+    clearSearch({ resetCategory: true });
     // FIX BUG 3: clear auto-close timer so it can't fire on the reset/landed state
     if (typeof _clearAutoClose === 'function') _clearAutoClose();
     // FIX: close the cart drawer before returning to landing — prevents stale drawer-open state on next session

@@ -60,7 +60,7 @@
 
     /* ====== DESKTOP: hide toggle ====== */
     @media (min-width: 769px) {
-      .cart-toggle { display: none; }
+      .cart-toggle, #cart-close-btn button { display: none; }
     }
 
     /* ====== MOBILE STYLES ====== */
@@ -272,7 +272,7 @@
   <div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Floating Action Button (scroll to top) -->
-  <button class="fab" id="fab-btn" type="button" title="Scroll to top" onclick="scrollToTop()">
+  <button class="fab" id="fab-btn" type="button" title="Scroll to top" onclick="scrollToTop()" data-cart-background>
     <i class="fas fa-arrow-up"></i>
   </button>
 
@@ -294,7 +294,7 @@
       <!-- Mobile Cart Backdrop -->
       <div id="cart-overlay" onclick="closeCartDrawer()"></div>
 
-      <header>
+      <header data-cart-background>
         <h1 class="anton-title neon-text">
           MIX & MATCH <span class="anton-title-highlight">KAIN</span>
         </h1>
@@ -302,7 +302,7 @@
       </header>
 
       <div class="container">
-        <main>
+        <main data-cart-background>
           <!-- Search Bar -->
           <div class="search-container">
             <i class="fas fa-search search-icon"></i>
@@ -347,11 +347,11 @@
           </div>
         </main>
 
-        <aside class="cart-area" id="cart-sidebar">
+        <div class="cart-area" id="cart-sidebar" role="complementary" aria-label="Your order">
           <!-- Close row -->
           <div id="cart-close-btn">
             <span>🛒 YOUR ORDER</span>
-            <button onclick="closeCartDrawer()" aria-label="Close cart">✕ <span id="cart-countdown"></span></button>
+            <button type="button" onclick="closeCartDrawer()" aria-label="Close cart">✕ <span id="cart-countdown"></span></button>
           </div>
 
           <div class="cart-toggle" onclick="toggleCart()">
@@ -371,11 +371,11 @@
           <button type="button" class="confirm-btn btn" onclick="generateQR()">
             PREVIEW DEMO ORDER
           </button>
-        </aside>
+        </div>
       </div><!-- end .container -->
 
       <!-- Mobile Edge Tab -->
-      <button id="mobile-cart-fab" type="button" onclick="openCartDrawer()" aria-label="Open cart" aria-controls="cart-sidebar" aria-expanded="false">
+      <button id="mobile-cart-fab" type="button" onclick="openCartDrawer(event)" aria-label="Open cart" aria-controls="cart-sidebar" aria-expanded="false">
         <span class="fab-icon">🛒</span>
         <span id="cart-badge">0</span>
       </button>
@@ -404,7 +404,7 @@
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍚</text></svg>">
 
-  <script src="script.js"></script>
+  <script src="script.js?v=drawer-and-reset"></script>
 
   <script>
     // ====== SEARCH FUNCTIONALITY ======
@@ -416,12 +416,12 @@
       filterAndShowItems(query.toLowerCase(), currentCategory);
     }
 
-    function clearSearch() {
+    function clearSearch({ resetCategory = false } = {}) {
       const searchInput = document.getElementById('search-input');
       searchInput.value = '';
       document.querySelector('.search-clear').classList.remove('show');
-      filterAndShowItems('', currentCategory);
-      searchInput.focus({ preventScroll: true });
+      filterCategory(resetCategory ? 'all' : currentCategory);
+      if (!resetCategory) searchInput.focus({ preventScroll: true });
     }
 
     function filterCategory(category) {
@@ -469,14 +469,19 @@
     }
 
     // ====== MOBILE CART DRAWER ======
+    const cartSidebar = document.getElementById('cart-sidebar');
+    const cartCloseButton = cartSidebar.querySelector('#cart-close-btn button');
+    const cartPreviewButton = cartSidebar.querySelector('.confirm-btn');
+    const cartBackground = document.querySelectorAll('[data-cart-background]');
     let _autoCloseTimer = null;
     let _timerAnimation = null;
     let _inputFocused = false;
+    let _usingCartKeyboard = false;
     const CLOSE_DELAY = 5000;
 
     function _startAutoClose() {
       _clearAutoClose();
-      if (_inputFocused) return;
+      if (_inputFocused || _usingCartKeyboard) return;
 
       let remaining = Math.ceil(CLOSE_DELAY / 1000);
       const cd = document.getElementById('cart-countdown');
@@ -503,65 +508,85 @@
       if (cd) cd.textContent = '';
     }
 
-    function openCartDrawer() {
+    function openCartDrawer(event) {
       if (window.innerWidth > 768) return;
-      const cart = document.getElementById('cart-sidebar');
+      const menu = document.getElementById('main-content');
+      if (!menu.classList.contains('enter-3d') || menu.inert || cartSidebar.classList.contains('drawer-open')) return;
       const overlay = document.getElementById('cart-overlay');
       const fab = document.getElementById('mobile-cart-fab');
-      // Kill card compositing layers first, THEN add drawer-open
       document.body.classList.add('drawer-open');
-      // Belt + suspenders: inline styles beat everything
-      cart.style.cssText += ';background:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;';
-      cart.classList.add('drawer-open');
-      cart.inert = false;
+      cartSidebar.classList.add('drawer-open');
+      cartSidebar.setAttribute('role', 'dialog');
+      cartSidebar.setAttribute('aria-modal', 'true');
+      cartSidebar.inert = false;
+      cartSidebar.scrollTop = 0;
       overlay.classList.add('active');
       document.body.style.overflow = 'hidden';
-      if (fab) {
-        fab.classList.add('hidden');
-        fab.inert = true;
-        fab.setAttribute('aria-expanded', 'true');
-      }
-      cart.querySelector('#cart-close-btn button').focus({ preventScroll: true });
+      fab.classList.add('hidden');
+      fab.setAttribute('aria-expanded', 'true');
+      cartCloseButton.focus({ preventScroll: true });
+      fab.inert = true;
+      cartBackground.forEach(element => { element.inert = true; });
+      _usingCartKeyboard = event?.detail === 0;
       _startAutoClose();
     }
 
     function closeCartDrawer() {
-      const cart = document.getElementById('cart-sidebar');
-      const overlay = document.getElementById('cart-overlay');
+      const mobile = window.innerWidth <= 768;
+      const wasOpen = cartSidebar.classList.contains('drawer-open');
+      const focused = document.activeElement;
+      const focusInCart = cartSidebar.contains(focused);
       const fab = document.getElementById('mobile-cart-fab');
-      const returnFocus = window.innerWidth <= 768 && cart.contains(document.activeElement);
-      cart.classList.remove('drawer-open');
-      cart.inert = window.innerWidth <= 768;
-      overlay.classList.remove('active');
-      document.body.classList.remove('drawer-open');
-      document.body.style.overflow = '';
-      if (fab) {
+      if (wasOpen) {
+        cartSidebar.classList.remove('drawer-open');
+        cartSidebar.setAttribute('role', 'complementary');
+        cartSidebar.removeAttribute('aria-modal');
+        document.getElementById('cart-overlay').classList.remove('active');
+        document.body.classList.remove('drawer-open');
+        document.body.style.overflow = '';
+        cartBackground.forEach(element => { element.inert = false; });
         fab.classList.remove('hidden');
         fab.inert = false;
         fab.setAttribute('aria-expanded', 'false');
-        if (returnFocus) fab.focus({ preventScroll: true });
       }
+      cartSidebar.inert = mobile;
+      if (mobile && (wasOpen || focusInCart)) {
+        fab.focus({ preventScroll: true });
+      } else if (wasOpen && (!focusInCart || focused === cartCloseButton)) {
+        document.getElementById('cust-name').focus({ preventScroll: true });
+      }
+      _usingCartKeyboard = false;
       _clearAutoClose();
     }
 
     function syncCartDrawerVisibility() {
-      const cart = document.getElementById('cart-sidebar');
-      if (window.innerWidth > 768 || !cart.classList.contains('drawer-open')) {
+      if (window.innerWidth > 768 || !cartSidebar.classList.contains('drawer-open')) {
         closeCartDrawer();
-      } else {
-        cart.inert = false;
       }
     }
     syncCartDrawerVisibility();
     window.addEventListener('resize', syncCartDrawerVisibility);
-    document.getElementById('cart-sidebar').addEventListener('keydown', event => {
-      if (event.key === 'Escape' && window.innerWidth <= 768) closeCartDrawer();
-      else _clearAutoClose(); // Keep the drawer open while someone uses its keyboard controls.
+    cartSidebar.addEventListener('keydown', event => {
+      if (!cartSidebar.classList.contains('drawer-open')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCartDrawer();
+        return;
+      }
+      _usingCartKeyboard = true;
+      _clearAutoClose();
+      if (event.key !== 'Tab') return;
+      const boundary = event.shiftKey ? cartCloseButton : cartPreviewButton;
+      if (document.activeElement === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? cartPreviewButton : cartCloseButton).focus();
+      }
     });
 
     // Reset timer on any tap inside drawer
-    document.getElementById('cart-sidebar').addEventListener('touchstart', () => {
-      if (document.getElementById('cart-sidebar').classList.contains('drawer-open')) {
+    cartSidebar.addEventListener('touchstart', () => {
+      if (cartSidebar.classList.contains('drawer-open')) {
+        _usingCartKeyboard = false;
         _startAutoClose();
       }
     }, { passive: true });
@@ -574,22 +599,21 @@
     });
     nameInput.addEventListener('blur', () => {
       _inputFocused = false;
-      if (document.getElementById('cart-sidebar').classList.contains('drawer-open')) {
+      if (cartSidebar.classList.contains('drawer-open')) {
         _startAutoClose();
       }
     });
 
     // ====== SWIPE GESTURES ======
     (function () {
-      const cartEl = document.getElementById('cart-sidebar');
       let startX = 0, startY = 0;
 
       // Swipe right inside drawer → close
-      cartEl.addEventListener('touchstart', (e) => {
+      cartSidebar.addEventListener('touchstart', (e) => {
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
       }, { passive: true });
-      cartEl.addEventListener('touchend', (e) => {
+      cartSidebar.addEventListener('touchend', (e) => {
         const dx = e.changedTouches[0].clientX - startX;
         const dy = Math.abs(e.changedTouches[0].clientY - startY);
         if (dx > 60 && dy < 60) closeCartDrawer();

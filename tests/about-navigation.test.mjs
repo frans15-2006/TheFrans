@@ -24,7 +24,7 @@ test('resizing realigns the same active About chapter when the horizontal menu g
   const scrolls = [];
   const strip = { clientWidth: 900, scrollTo: options => scrolls.push(options) };
   const compactNavigation = { matches: false };
-  const tabs = ['hero', 's-fieldkit'].map(id => ({ dataset: { target: id }, classList: { toggle() {} }, setAttribute() {} }));
+  const tabs = ['hero', 's-fieldkit'].map(id => ({ hash: '#' + id, classList: { toggle() {} }, setAttribute() {} }));
   const tabByTarget = new Map([['s-fieldkit', { offsetLeft: 700, offsetWidth: 100 }]]);
   const fn = source.slice(source.indexOf('function setActiveTab('), source.indexOf('function resolveActiveSection()'));
   const context = vm.createContext({ tabs, tabStrip: strip, compactNavigation, tabByTarget, motionPreference: { matches: false } });

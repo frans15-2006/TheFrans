@@ -135,11 +135,21 @@ test('persistent marquee control toggles pause and resume; keyboard focus has a 
   assert.match(css, /\.marquee-row:focus-within \.marquee-track[^}]*animation:none/);
 });
 
-test('mobile navigation releases scroll lock on resize, contact, and leaving the header', () => {
+test('primary navigation source order follows the visible desktop reading order', () => {
+  const nav = /<nav aria-label="Primary navigation">([\s\S]*?)<\/nav>/.exec(html);
+  assert.ok(nav);
+  assert.deepEqual([...nav[1].matchAll(/<a href="([^"]+)"/g)].map(anchor => anchor[1]), [
+    '#hero', '#about', '#skills', '#projects', '#contact'
+  ]);
+});
+
+test('mobile navigation focuses the opened menu and releases scroll lock on resize, contact, and leaving the header', () => {
   const attributes = { 'aria-expanded': 'false' };
   const hamburger = { classList: classes(), handlers: {}, getAttribute: k => attributes[k], setAttribute: (k, v) => { attributes[k] = String(v); }, addEventListener(k, fn) { this.handlers[k] = fn; }, focus() {} };
   const navigation = { handlers: {}, addEventListener(event, fn) { this.handlers[event] = fn; }, contains: node => !!node.inside };
-  const navLinks = { classList: classes(), querySelectorAll: () => [], closest: () => navigation };
+  let focused = false;
+  const firstLink = { focus: ({ preventScroll }) => { assert.equal(preventScroll, true); focused = true; } };
+  const navLinks = { classList: classes(), querySelector: () => firstLink, querySelectorAll: () => [], closest: () => navigation };
   const documentHandlers = {};
   const mediaHandlers = {};
   const body = { style: {} };
@@ -149,6 +159,7 @@ test('mobile navigation releases scroll lock on resize, contact, and leaving the
   const window = { matchMedia: () => ({ addEventListener: (name, fn) => { mediaHandlers[name] = fn; } }), addEventListener() {} };
   vm.runInNewContext(script.slice(script.indexOf('const hamburger ='), script.indexOf('const archToggle =')), { document, window, IntersectionObserver: class { observe() {} }, lenis: { stop: () => { stopped = true; }, start: () => { stopped = false; } } });
   hamburger.handlers.click();
+  assert.equal(focused, true);
   assert.equal(body.style.overflow, 'hidden');
   assert.equal(stopped, true);
   mediaHandlers.change({ matches: false });
@@ -174,7 +185,18 @@ test('mobile navigation releases scroll lock on resize, contact, and leaving the
 });
 
 test('walkthroughs follow scroll visibility and pointer clicks keep playback running', () => {
-  const preference = { matches: false };
+  const preferenceListeners = [];
+  const preference = {
+    matches: false,
+    addEventListener(event, listener) {
+      assert.equal(event, 'change');
+      preferenceListeners.push(listener);
+    },
+    setReducedMotion(matches) {
+      this.matches = matches;
+      preferenceListeners.forEach(listener => listener({ matches }));
+    },
+  };
   const cards = [true, false].map(hasAudio => {
     const handlers = {};
     const video = {
@@ -231,7 +253,14 @@ test('walkthroughs follow scroll visibility and pointer clicks keep playback run
     assert.equal(contextMenuPrevented, true);
   }
 
-  preference.matches = true;
+  observers.get(cards[0].video)(0.5);
+  assert.equal(cards[0].video.paused, false);
+  preference.setReducedMotion(true);
+  assert.equal(cards[0].video.paused, true, 'enabling reduced motion pauses an already playing video');
+  preference.setReducedMotion(false);
+  assert.equal(cards[0].video.paused, false, 'autoplay resumes on a visible video when motion is allowed');
+  assert.equal(cards[1].video.paused, true, 'offscreen videos remain paused on motion preference changes');
+  preference.setReducedMotion(true);
   for (const { video, handlers } of cards) {
     observers.get(video)(0.5);
     assert.equal(video.paused, true, 'reduced motion disables scroll autoplay');
@@ -276,18 +305,25 @@ test('the decorative header GIF autoplays and respects reduced motion without a 
   assert.equal(reduced.changes, 0);
 });
 
-test('section indicators follow rendered scroll position in both directions without anticipating clicks', () => {
+test('section links follow rendered scroll position and remeasure after layout changes', () => {
   let scrollY = 0;
+  let layoutShift = 0;
+  let layoutReads = 0;
+  let onResize;
   const events = {};
   const frames = [];
-  let destination;
-  const ids = ['hero', 'about', 'skills', 'projects', 'clients', 'contact'];
-  const targets = ids.map((id, index) => ({ id, getBoundingClientRect: () => ({ top: index * 1000 - scrollY }) }));
+  const ids = ['hero', 'about', 'skills', 'projects', 'contact'];
+  const targets = ids.map((id, index) => ({
+    id,
+    getBoundingClientRect() {
+      layoutReads++;
+      return { top: index * 1000 + (id === 'projects' ? layoutShift : 0) - scrollY };
+    }
+  }));
   const dots = ids.map(id => ({
-    dataset: { target: '#' + id }, classList: classes(), attributes: {},
+    hash: '#' + id, classList: classes(), attributes: {},
     setAttribute(key, value) { this.attributes[key] = value; },
-    removeAttribute(key) { delete this.attributes[key]; },
-    addEventListener(event, handler) { this[event] = handler; }
+    removeAttribute(key) { delete this.attributes[key]; }
   }));
   const links = ids.map(id => ({
     attributes: { href: '#' + id },
@@ -295,39 +331,48 @@ test('section indicators follow rendered scroll position in both directions with
     setAttribute(key, value) { this.attributes[key] = value; },
     removeAttribute(key) { delete this.attributes[key]; }
   }));
+  const rail = { querySelectorAll: () => dots };
   const document = {
-    body: {}, documentElement: { scrollHeight: 5600 }, getElementById: () => ({ querySelectorAll: () => dots }),
-    querySelector: selector => targets.find(target => '#' + target.id === selector),
+    body: {}, documentElement: { scrollHeight: 4600 },
+    getElementById: id => id === 'sectionRail' ? rail : targets.find(target => target.id === id),
     querySelectorAll: () => links
   };
+  class ResizeObserver {
+    constructor(callback) { onResize = callback; }
+    observe() {}
+  }
   vm.runInNewContext(script.slice(script.indexOf('function initSectionRail()'), script.lastIndexOf('\n})();')) + '\ninitSectionRail();', {
-    document, window: { innerHeight: 1000, get scrollY() { return scrollY; }, addEventListener: (event, handler) => { events[event] = handler; } },
-    requestAnimationFrame: handler => frames.push(handler), ResizeObserver: class { observe() {} },
-    lenis: { scrollTo: target => { destination = target; } }
+    document, window: { ResizeObserver, innerHeight: 1000, get scrollY() { return scrollY; }, addEventListener: (event, handler) => { events[event] = handler; } },
+    requestAnimationFrame: handler => frames.push(handler), ResizeObserver,
   });
   function active(id) {
-    assert.deepEqual(dots.filter(dot => dot.classList.contains('active')).map(dot => dot.dataset.target), ['#' + id]);
+    assert.deepEqual(dots.filter(dot => dot.classList.contains('active')).map(dot => dot.hash), ['#' + id]);
     assert.equal(dots[ids.indexOf(id)].attributes['aria-current'], 'location');
     assert.deepEqual(links.filter(link => link.attributes['aria-current']).map(link => link.attributes.href), ['#' + id]);
   }
   function scrollTo(y) { scrollY = y; events.scroll(); frames.shift()(); }
+  for (const id of ids) assert.ok(html.includes(`<a class="rail-dot" href="#${id}">`));
   active('hero');
   scrollTo(500); active('hero'); // Next section is visible, but not yet being read.
   scrollTo(887); active('hero');
   scrollTo(888); active('about');
-  dots[3].click();
-  assert.equal(destination, 3000);
-  active('about'); // Clicking ahead must not jump the indicator ahead of the page.
   scrollTo(2000); active('skills');
   scrollTo(3000); active('projects');
   scrollTo(2887); active('skills');
-  scrollTo(4500); active('clients');
-  scrollTo(4600); active('contact'); // Short final section cannot reach the reading line.
+  scrollTo(3500); active('projects');
+  scrollTo(3600); active('contact'); // Short final section cannot reach the reading line.
   scrollTo(0); active('hero');
   events.scroll(); events.scroll();
   assert.equal(frames.length, 1); // Coalesce scroll events and do no work when idle.
   frames.shift()();
   assert.equal(frames.length, 0);
+  assert.equal(layoutReads, ids.length, 'scrolling does not remeasure sections');
+  scrollTo(3000); active('projects');
+  layoutShift = 200;
+  onResize();
+  frames.shift()();
+  active('skills');
+  assert.equal(layoutReads, ids.length * 2);
 });
 
 test('architecture disclosure opens from evidence links and URL fragments', () => {
@@ -415,6 +460,11 @@ function heroHarness({ top = 0, pixelRatio = 1, desktop = true, reduced = false,
     visibility: hidden => { document.hidden = hidden; documentEvents.visibilitychange(); },
     page: event => windowEvents[event](),
     viewport: desktop => { media.matches = !desktop; mediaEvents.change(); },
+    resizeFrame(width, height) {
+      frame.clientWidth = width;
+      frame.clientHeight = height;
+      windowEvents.resize();
+    },
     reducedMotion: matches => { motion.matches = matches; motionEvents.change(); },
     dismissWelcome: () => { welcome = false; documentEvents['portfolio-welcome-close'](); },
     tick(delta = 16) {
@@ -445,7 +495,7 @@ test('ambient waves have no pointer controls and avoid high-DPI framebuffer mult
   assert.equal(state.draws, 2, 'ambient motion continues without pointer events');
 });
 
-test('the shared shader continues below the hero at a lower frame rate and stops outside the scene', () => {
+test('the shared shader uses fewer pixels and frames below the hero and stops outside the scene', () => {
   const state = heroHarness();
   assert.equal(state.observedScene(), true);
   assert.equal(state.observedHero(), true);
@@ -455,6 +505,8 @@ test('the shared shader continues below the hero at a lower frame rate and stops
   const heroTime = state.uniforms.get('uTime');
   state.intersectHero(false);
   state.tick(100);
+  assert.equal(state.canvas.width, 780);
+  assert.equal(state.canvas.height, 520);
   const contentDraws = state.draws;
   assert.ok(contentDraws > 2, 'the same animation continues inside the main content');
   assert.ok(state.uniforms.get('uTime') > heroTime, 'the shader clock carries through the hero boundary');
@@ -474,6 +526,10 @@ test('the shared shader continues below the hero at a lower frame rate and stops
   state.intersectScene(true);
   assert.equal(state.draws, contentDraws + 2);
   assert.equal(state.contextRequests, 1, 'reentering the scene reuses the renderer');
+  state.intersectHero(true);
+  state.tick();
+  assert.equal(state.canvas.width, 1200);
+  assert.equal(state.canvas.height, 800);
 });
 
 test('the shared shader suspends in inactive tabs and resumes a single render loop', () => {
@@ -500,6 +556,8 @@ test('loading directly in the content or footer uses the 42ms frame budget', () 
   const footer = heroHarness({ top: -5100 });
   for (const state of [content, footer]) {
     assert.equal(state.contextRequests, 1);
+    assert.equal(state.canvas.width, 780);
+    assert.equal(state.canvas.height, 520);
     assert.equal(state.draws, 1);
     state.tick(41);
     assert.equal(state.draws, 1);
@@ -520,15 +578,31 @@ test('viewport changes reuse the renderer and still respect reduced motion', () 
   state.reducedMotion(false);
   assert.equal(state.draws, 1);
   state.viewport(false);
+  state.tick();
   assert.equal(state.canvas.width, 600);
   assert.equal(state.uniforms.get('uQuiet'), 1);
   state.viewport(true);
+  state.tick();
   assert.equal(state.canvas.width, 1200);
   assert.equal(state.uniforms.get('uQuiet'), 0);
   assert.equal(state.contextRequests, 1, 'returning to desktop reuses the renderer');
-  state.tick();
-  assert.equal(state.draws, 2);
+  assert.equal(state.draws, 3);
   assert.equal(state.frames.size, 1);
+});
+
+test('a phone canvas keeps its existing frame until resize and redraw can run together', () => {
+  const state = heroHarness({ desktop: false });
+  assert.match(css, /\.landing-frame\{height:100lvh\}/);
+  state.resizeFrame(390, 820);
+  state.resizeFrame(390, 844);
+  assert.equal(state.canvas.width, 600);
+  assert.equal(state.canvas.height, 400);
+  assert.equal(state.draws, 1);
+  assert.equal(state.frames.size, 1);
+  state.tick();
+  assert.equal(state.canvas.width, 195);
+  assert.equal(state.canvas.height, 422);
+  assert.equal(state.draws, 2);
 });
 
 test('phone waves start after the welcome and keep their smaller frame budget throughout the scene', () => {

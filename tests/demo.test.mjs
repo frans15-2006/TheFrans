@@ -36,6 +36,7 @@ function harness() {
       get textContent() { return text; },
       appendChild(child) { this.children.push(child); },
       setAttribute(name, value) { this.attributes[name] = String(value); },
+      removeAttribute(name) { delete this.attributes[name]; },
       addEventListener(name, callback) {
         if (!events.has(name)) events.set(name, []);
         events.get(name).push(callback);
@@ -56,9 +57,21 @@ function harness() {
   const done = element('button');
   const entry = element('button');
   const cartClose = element('button');
+  const cartPreview = element('button');
   const searchClear = element('button');
-  elements['cart-sidebar'].children.push(cartClose, elements['cust-name']);
-  elements['cart-sidebar'].querySelector = selector => selector === '#cart-close-btn button' ? cartClose : null;
+  const menu = element('main');
+  const header = element('header');
+  const categoryTabs = ['all', 'rice', 'ulam', 'drinks'].map(category => {
+    const tab = element('button');
+    tab.dataset = { category };
+    return tab;
+  });
+  elements['cart-sidebar'].children.push(cartClose, elements['cust-name'], cartPreview);
+  elements['cart-sidebar'].querySelector = selector => selector === '#cart-close-btn button' ? cartClose : cartPreview;
+  for (const id of ['rice-grid', 'ulam-grid', 'drinks-grid']) {
+    const grid = elements[id];
+    grid.querySelectorAll = () => grid.children;
+  }
   elements.modal.querySelector = selector => selector === '.done-btn' ? done : null;
   elements['landing-page'].querySelector = selector => selector === '.order-now-btn' ? entry : null;
   const context = vm.createContext({
@@ -68,6 +81,7 @@ function harness() {
       getElementById(id) { assert.ok(elements[id], `Unexpected element ${id}`); return elements[id]; },
       createElement: element,
       querySelector: selector => selector === '#modal .done-btn' ? done : selector === '.search-clear' ? searchClear : null,
+      querySelectorAll: selector => selector === '.category-tab' ? categoryTabs : [header, menu, elements['fab-btn']],
       addEventListener(name, callback) {
         if (!listeners.has(name)) listeners.set(name, []);
         listeners.get(name).push(callback);
@@ -91,10 +105,14 @@ function harness() {
   });
   vm.runInContext(source, context, { filename: 'mix-match-kain/script.js' });
   return {
-    elements, frames, timers, done, entry, cartClose,
+    elements, frames, timers, done, entry, cartClose, cartPreview, searchClear, menu, categoryTabs,
     get activeElement() { return activeElement; },
     run: code => vm.runInContext(code, context),
     inline() { vm.runInContext(inlineSource, context, { filename: 'mix-match-kain/index.html' }); },
+    showMenu() {
+      vm.runInContext('goToMenu()', context);
+      timers.at(-1)();
+    },
     resize(width) {
       vm.runInContext(`window.innerWidth = ${Number(width)}`, context);
       for (const callback of windowListeners.get('resize') || []) callback();
@@ -166,11 +184,15 @@ test('cart updates do not steal focus from another input', () => {
 test('keyboard interaction cancels the mobile cart auto-close countdown', () => {
   const page = harness();
   page.inline();
+  page.showMenu();
   page.run('openCartDrawer();');
   assert.notEqual(page.run('_autoCloseTimer'), null);
   page.elements['cart-sidebar'].dispatch('keydown', { key: 'Tab' });
   assert.equal(page.run('_autoCloseTimer'), null);
   assert.equal(page.run('_timerAnimation'), null);
+  page.elements['cust-name'].dispatch('focus', {});
+  page.elements['cust-name'].dispatch('blur', {});
+  assert.equal(page.run('_autoCloseTimer'), null);
   assert.equal(page.elements['cart-sidebar'].classList.contains('drawer-open'), true);
 });
 
@@ -201,10 +223,6 @@ test('categories use native toggle buttons and disclose demo before entry', () =
 test('menu search announces empty and filtered results and clear restores the selected category', () => {
   const page = harness();
   page.ready();
-  for (const id of ['rice-grid', 'ulam-grid', 'drinks-grid']) {
-    const grid = page.elements[id];
-    grid.querySelectorAll = () => grid.children;
-  }
   page.inline();
   page.run('handleSearch("zzzzzz");');
   assert.match(page.elements['menu-results'].textContent, /No matching items/);
@@ -235,26 +253,41 @@ test('checkout creates a local demo summary without a QR dependency or submissio
   assert.doesNotMatch(source, /new QRCode|sendOrderToServer|09618866276/);
 });
 
-test('entry and reset move keyboard focus to the active screen', () => {
+test('reset clears the order and menu filters and returns focus to the landing', () => {
   const page = harness();
-  page.run('goToMenu();');
+  page.inline();
+  page.ready();
+  page.showMenu();
   assert.equal(page.elements['landing-page'].inert, true);
-  page.timers[0]();
   assert.equal(page.elements['main-content'].classList.contains('enter-3d'), true);
   assert.equal(page.elements['search-input'].focused, true);
-  page.run('cart.push({ ...riceMenu[0], qty: 1 }); updateCart(); closeModal();');
+  page.elements['search-input'].value = 'Water';
+  page.elements['cust-name'].value = 'Sample Guest';
+  page.run('handleSearch("Water"); filterCategory("drinks"); cart.push({ ...drinksMenu[0], qty: 1 }); updateCart(); closeModal();');
+  assert.equal(page.elements['menu-results'].textContent, '1 menu item match your search.');
+  assert.equal(page.searchClear.classList.contains('show'), true);
   page.timers.at(-1)();
   assert.equal(page.run('cart.length'), 0);
   assert.equal(page.elements['total-price'].textContent, '₱0');
   assert.equal(page.frames.size, 0);
+  assert.equal(page.elements['cust-name'].value, '');
+  assert.equal(page.elements['search-input'].value, '');
+  assert.equal(page.elements['menu-results'].textContent, '10 menu items available.');
+  assert.equal(page.searchClear.classList.contains('show'), false);
+  assert.deepEqual(page.categoryTabs.map(tab => tab.attributes['aria-pressed']), ['true', 'false', 'false', 'false']);
+  assert.equal(page.run('currentCategory'), 'all');
   assert.equal(page.elements['landing-page'].inert, false);
   assert.equal(page.elements['main-content'].classList.contains('enter-3d'), false);
   assert.equal(page.entry.focused, true);
+  page.showMenu();
+  assert.equal(page.activeElement, page.elements['search-input']);
+  assert.equal(page.elements['menu-results'].textContent, '10 menu items available.');
 });
 
 test('closed mobile drawer is inert and open/close restores the cart trigger', () => {
   const page = harness();
   page.inline();
+  page.showMenu();
   assert.equal(page.elements['cart-sidebar'].inert, true);
   page.run('openCartDrawer();');
   assert.equal(page.elements['cart-sidebar'].inert, false);
@@ -268,9 +301,41 @@ test('closed mobile drawer is inert and open/close restores the cart trigger', (
   assert.equal(page.activeElement, page.elements['mobile-cart-fab']);
 });
 
+test('mobile drawer traps focus in both directions and Escape restores the trigger', () => {
+  const page = harness();
+  page.inline();
+  page.run('openCartDrawer()');
+  assert.equal(page.elements['cart-sidebar'].inert, true, 'the drawer stays closed on the landing screen');
+  page.showMenu();
+  page.run('openCartDrawer({ detail: 0 })');
+  const sidebar = page.elements['cart-sidebar'];
+  assert.equal(page.run('_autoCloseTimer'), null, 'opening by keyboard does not start a timeout');
+  assert.equal(sidebar.attributes.role, 'dialog');
+  assert.equal(sidebar.attributes['aria-modal'], 'true');
+  assert.equal(page.menu.inert, true);
+  assert.equal(page.elements['fab-btn'].inert, true);
+  let prevented = 0;
+  const keydown = (key, shiftKey = false) => sidebar.dispatch('keydown', {
+    key, shiftKey, preventDefault() { prevented++; },
+  });
+  keydown('Tab', true);
+  assert.equal(page.activeElement, page.cartPreview);
+  keydown('Tab');
+  assert.equal(page.activeElement, page.cartClose);
+  keydown('Escape');
+  assert.equal(prevented, 3);
+  assert.equal(page.activeElement, page.elements['mobile-cart-fab']);
+  assert.equal(sidebar.inert, true);
+  assert.equal(sidebar.attributes.role, 'complementary');
+  assert.equal(sidebar.attributes['aria-modal'], undefined);
+  assert.equal(page.menu.inert, false);
+  assert.equal(page.elements['fab-btn'].inert, false);
+});
+
 test('responsive drawer exposes desktop controls and hides closed mobile controls', () => {
   const page = harness();
   page.inline();
+  page.showMenu();
   page.resize(1200);
   assert.equal(page.elements['cart-sidebar'].inert, false);
   page.elements['cust-name'].focus();
@@ -283,12 +348,15 @@ test('responsive drawer exposes desktop controls and hides closed mobile control
   assert.equal(page.elements['cart-sidebar'].classList.contains('drawer-open'), false);
   assert.equal(page.elements['mobile-cart-fab'].inert, false);
   assert.equal(page.elements['mobile-cart-fab'].attributes['aria-expanded'], 'false');
+  assert.equal(page.activeElement, page.elements['cust-name']);
+  assert.equal(page.menu.inert, false);
 });
 
 test('preview inerts every background control and retains Tab focus until reset', () => {
   const page = harness();
   page.inline();
   page.ready();
+  page.showMenu();
   page.run('createConfetti = () => {}; cart.push({ ...riceMenu[0], qty: 1 });');
   page.elements['cust-name'].value = 'Sample';
   page.run('openCartDrawer(); generateQR();');

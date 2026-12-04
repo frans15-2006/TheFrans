@@ -19,7 +19,11 @@ function gallery({ query = '', sort = 'date-desc', category = 'all' } = {}) {
     style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
     setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener(name, handler) { this.listeners[name] = handler; },
-    querySelectorAll() { return []; }, querySelector() { return { scrollTop: 0 }; }, focus() {},
+    querySelectorAll() { return []; },
+    querySelector(selector) {
+      return selector === 'button[data-modal-close]' ? get('cred-modal-close') : { scrollTop: 0 };
+    },
+    focus() { document.activeElement = this; },
   });
   const get = id => nodes.get(id) || (nodes.set(id, makeNode(id)), nodes.get(id));
   const url = new URL('https://thefrans.vercel.app/About/');
@@ -42,6 +46,7 @@ function gallery({ query = '', sort = 'date-desc', category = 'all' } = {}) {
   const cardIds = () => [...get('cred-exhibits').innerHTML.matchAll(/data-idx="(\d+)"/g)].map(match => Number(match[1]));
   return {
     node: get,
+    activeElement: () => document.activeElement,
     cards: () => cardIds().map(id => credentials[id]),
     search(value) {
       get('cred-search').value = value;
@@ -92,6 +97,22 @@ test('text search retains exact and fuzzy title matches', () => {
   }
 });
 
+test('exact certificate titles appear before fuzzy matches across sorts and categories', () => {
+  for (const sort of ['date-desc', 'date-asc', 'title-asc']) {
+    const page = gallery({ query: 'Python Essentials 2', sort });
+    const cards = page.cards();
+    assert.equal(cards[0].title, 'Python Essentials 2');
+    assert.ok(cards.some(item => item.title === 'JavaScript Essentials 2'));
+    page.open(0);
+    assert.equal(page.preview(), 'Python Essentials 2');
+    page.next();
+    assert.equal(page.preview(), cards[1].title);
+
+    page.search('Data Analytics Essentials');
+    assert.equal(page.cards()[0].title, 'Data Analytics Essentials');
+  }
+});
+
 test('category filtering combines with year, date sorting, title sorting and reset', () => {
   const page = gallery({ query: '2025', category: 'web' });
   const expectedWebCount = credentials.filter(item => item.category === 'web').length;
@@ -134,4 +155,20 @@ test('preview next and previous visit every visible card in gallery order for ev
       assert.equal(page.node('cred-previous').disabled, true);
     }
   }
+});
+
+test('preview keeps keyboard focus inside when its active step becomes disabled', () => {
+  const page = gallery({ category: 'web' });
+  const count = page.cards().length;
+  page.open(count - 2);
+  page.node('cred-next').focus();
+  page.next();
+  assert.equal(page.node('cred-next').disabled, true);
+  assert.equal(page.activeElement(), page.node('cred-modal-close'));
+
+  page.open(1);
+  page.node('cred-previous').focus();
+  page.previous();
+  assert.equal(page.node('cred-previous').disabled, true);
+  assert.equal(page.activeElement(), page.node('cred-modal-close'));
 });

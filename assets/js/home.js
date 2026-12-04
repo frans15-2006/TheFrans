@@ -62,7 +62,7 @@ const noMotion = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 const motionReady = !!(window.gsap && window.ScrollTrigger);
 const lightMotion = isMobile || noMotion || !!navigator.connection?.saveData || !motionReady;
 document.documentElement.classList.toggle('light-motion', lightMotion);
-const lenis = Portfolio.createScroller({ lightMotion, options: { smoothWheel: true, wheelMultiplier: 1, lerp: 0.14 } });
+const lenis = Portfolio.createScroller({ lightMotion, options: { smoothWheel: true, lerp: 0.20, stopInertiaOnNavigate: true } });
 const hamburger = document.getElementById('navHamburger');
 const navLinks = document.getElementById('navLinks');
 const navigation = navLinks.closest('nav');
@@ -73,7 +73,11 @@ function setNavigationOpen(open) {
   document.body.style.overflow = open ? 'hidden' : '';
   open ? lenis.stop() : lenis.start();
 }
-hamburger.addEventListener('click', () => setNavigationOpen(hamburger.getAttribute('aria-expanded') !== 'true'));
+hamburger.addEventListener('click', () => {
+  const open = hamburger.getAttribute('aria-expanded') !== 'true';
+  setNavigationOpen(open);
+  if (open) navLinks.querySelector('a')?.focus({ preventScroll: true });
+});
 navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setNavigationOpen(false)));
 document.querySelector('.nav-contact').addEventListener('click', () => setNavigationOpen(false));
 navigation.addEventListener('focusout', event => {
@@ -122,6 +126,14 @@ initHeaderScroll();
 initHeaderMedia();
 initAboutArtwork();
 
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener('click', event => {
+    if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      lenis.reset?.();
+    }
+  });
+});
+
 document.querySelectorAll('#rtpCard .project-collaborators > li').forEach(tile => {
   tile.addEventListener('contextmenu', event => event.preventDefault());
 });
@@ -136,14 +148,20 @@ for (const walkthroughPlayback of document.querySelectorAll('.walkthrough-playba
     const action = walkthroughVideo.paused ? 'Play' : hasAudio && walkthroughVideo.muted ? 'Unmute' : 'Pause';
     walkthroughPlayback.setAttribute('aria-label', action + ' ' + walkthroughTitle);
   }
-  const visibility = new IntersectionObserver(([entry]) => {
-    if (entry.intersectionRatio < 0.5) {
-      walkthroughVideo.pause();
-    } else if (!walkthroughMotionPreference.matches) {
+  let inView = false;
+  function syncAutoplay() {
+    if (inView && !walkthroughMotionPreference.matches) {
       walkthroughVideo.play().catch(() => {});
+    } else {
+      walkthroughVideo.pause();
     }
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.intersectionRatio >= 0.5;
+    syncAutoplay();
   }, { threshold: 0.5 });
   visibility.observe(walkthroughVideo);
+  walkthroughMotionPreference.addEventListener('change', syncAutoplay);
   walkthroughVideo.addEventListener('contextmenu', event => event.preventDefault());
   walkthroughPlayback.addEventListener('click', event => {
     if ((hasAudio && walkthroughVideo.muted) || walkthroughVideo.paused) {
@@ -328,8 +346,9 @@ void main() {
   const uTime = gl.getUniformLocation(program, 'uTime');
   const uQuiet = gl.getUniformLocation(program, 'uQuiet');
 
-  function resize(quiet) {
-    const scale = Math.min(window.devicePixelRatio || 1, quiet ? 0.5 : 1);
+  function resize(quiet, reading) {
+    const maxScale = quiet ? 0.5 : (reading ? 0.65 : 1);
+    const scale = Math.min(window.devicePixelRatio || 1, maxScale);
     const width = Math.max(1, Math.round(frame.clientWidth * scale));
     const height = Math.max(1, Math.round(frame.clientHeight * scale));
     if (canvas.width !== width) canvas.width = width;
@@ -364,6 +383,7 @@ function initHeroCanvas() {
   let pageActive = true;
   let renderer;
   let rafId = null;
+  let needsResize = true;
   let lastDrawAt = -Infinity;
   const mobileFrameInterval = 32;
   const readingFrameInterval = 42;
@@ -371,14 +391,18 @@ function initHeroCanvas() {
     return pageActive && sceneInView && !document.hidden && !reducedMotion.matches
       && !document.documentElement.classList.contains('phone-welcome-open');
   }
-  function resize() {
-    if (!renderer || !shouldRender()) return;
-    renderer.resize(mobileViewport.matches);
-    lastDrawAt = -Infinity;
+  function requestResize() {
+    needsResize = true;
   }
   function draw(now = performance.now()) {
     rafId = null;
     if (!shouldRender()) return;
+    if (needsResize) {
+      // Resizing clears the canvas, so redraw it in the same frame.
+      renderer.resize(mobileViewport.matches, !heroInView);
+      lastDrawAt = -Infinity;
+      needsResize = false;
+    }
     const frameInterval = mobileViewport.matches ? mobileFrameInterval : (heroInView ? 0 : readingFrameInterval);
     if (now - lastDrawAt >= frameInterval) {
       renderer.draw();
@@ -393,7 +417,7 @@ function initHeroCanvas() {
         if (renderer) setTimeout(() => canvas.classList.add('visible'), 600);
       }
       if (renderer && rafId === null) {
-        resize();
+        requestResize();
         draw();
       }
     } else if (rafId !== null) {
@@ -401,11 +425,16 @@ function initHeroCanvas() {
       rafId = null;
     }
   }
+  function setHeroVisibility(inView) {
+    if (heroInView === inView) return;
+    heroInView = inView;
+    if (!mobileViewport.matches) requestResize();
+  }
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
         if (target === scene) sceneInView = isIntersecting;
-        if (target === hero) heroInView = isIntersecting;
+        if (target === hero) setHeroVisibility(isIntersecting);
       }
       syncRendering();
     });
@@ -414,16 +443,16 @@ function initHeroCanvas() {
   } else {
     const updateBounds = () => {
       sceneInView = inViewport(scene);
-      heroInView = inViewport(hero);
+      setHeroVisibility(inViewport(hero));
       syncRendering();
     };
     window.addEventListener('scroll', updateBounds, { passive: true });
     window.addEventListener('resize', updateBounds, { passive: true });
   }
-  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('resize', requestResize, { passive: true });
   document.addEventListener('visibilitychange', syncRendering);
   document.addEventListener('portfolio-welcome-close', syncRendering);
-  mobileViewport.addEventListener('change', resize);
+  mobileViewport.addEventListener('change', requestResize);
   reducedMotion.addEventListener('change', syncRendering);
   window.addEventListener('pagehide', () => { pageActive = false; syncRendering(); });
   window.addEventListener('pageshow', () => { pageActive = true; syncRendering(); });
@@ -735,24 +764,29 @@ function initSectionRail() {
   const rail = document.getElementById('sectionRail');
   if (!rail) return;
   const sections = Array.from(rail.querySelectorAll('.rail-dot'), dot => ({
-    dot, target: document.querySelector(dot.dataset.target)
+    dot, target: document.getElementById(dot.hash.slice(1)), top: 0
   })).filter(section => section.target);
   const links = Array.from(document.querySelectorAll('nav[aria-label="Primary navigation"] a[href^="#"]'));
   let activeTarget;
   let queued = false;
+  let needsMeasurement = true;
+  let endOfPage;
   function update() {
     queued = false;
-    // Use the rendered page, including smooth-scroll movement and layout changes.
-    // Read all bounds before changing classes, and keep the previous section in gaps.
-    const positions = sections.map(section => ({ ...section, top: section.target.getBoundingClientRect().top }));
-    let current = positions[0];
-    for (const section of positions) {
-      if (section.top > 112) break;
+    const scrollTop = window.scrollY;
+    if (needsMeasurement) {
+      for (const section of sections) section.top = section.target.getBoundingClientRect().top + scrollTop;
+      endOfPage = document.documentElement.scrollHeight - window.innerHeight;
+      needsMeasurement = false;
+    }
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.top > scrollTop + 112) break;
       current = section;
     }
     // A short final section cannot always reach the reading line before scrolling ends.
-    if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-      current = positions[positions.length - 1];
+    if (scrollTop > 0 && scrollTop >= endOfPage - 2) {
+      current = sections[sections.length - 1];
     }
     if (!current || current.target === activeTarget) return;
     activeTarget = current.target;
@@ -772,18 +806,15 @@ function initSectionRail() {
     queued = true;
     requestAnimationFrame(update);
   }
-  sections.forEach(({ dot, target }) => {
-    dot.addEventListener('click', () => {
-      // A numeric destination avoids Lenis adding CSS scroll-padding a second time.
-      const top = target.getBoundingClientRect().top + window.scrollY;
-      lenis.scrollTo(top, { offset: -96, duration: 1.1 });
-    });
-  });
+  function scheduleMeasurement() {
+    needsMeasurement = true;
+    scheduleUpdate();
+  }
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
-  window.addEventListener('resize', scheduleUpdate);
-  window.addEventListener('pageshow', scheduleUpdate);
-  new ResizeObserver(scheduleUpdate).observe(document.body);
-  document.fonts?.ready.then(scheduleUpdate);
+  window.addEventListener('resize', scheduleMeasurement);
+  window.addEventListener('pageshow', scheduleMeasurement);
+  if ('ResizeObserver' in window) new ResizeObserver(scheduleMeasurement).observe(document.body);
+  document.fonts?.ready.then(scheduleMeasurement);
   update();
 }
 

@@ -432,13 +432,14 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
   },
   {
     "type": "Completed",
-    "url": "#",
+    "archived": true,
     "name": "VOLT",
     "description": "A smart home energy operations platform for Android. Monitor, control, and automate every electrical outlet in a home from one interface &mdash; room-based dashboards, real-time wattage tracking, fire/overheat detection with emergency shutdown, and an interactive floor plan built for smooth 120&ndash;144&nbsp;Hz motion. Six screens (Dashboard, Automation, Insights, Outlet Detail, Copilot, Settings) run on an MVVM architecture with a Room-backed local database as the single source of truth."
   },
   {
     "type": "Completed",
-    "url": "#",
+    "url": "https://github.com/unchihugo/FluentFlyout/pull/995",
+    "linkLabel": "Read pull request",
     "name": "FluentFlyout",
     "description": "Contributed to unchihugo/FluentFlyout, an open-source Fluent 2 Design flyout utility for Windows 11. Refactored duplicated taskbar and marquee update logic scattered across property change handlers into two shared helper methods, and hardened the saved-language restore path so a missing or invalid language tag falls back gracefully instead of crashing the app on launch."
   },
@@ -450,7 +451,8 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
   },
   {
     "type": "Built",
-    "url": "#",
+    "url": "https://medfinderph.netlify.app/",
+    "linkLabel": "View site",
     "name": "MedFinder PH",
     "description": "A medicine search and pharmacy reservation system for Puerto Princesa. Includes typo-tolerant medicine search, pharmacy stock listings, reservation tracking, and an admin dashboard for stock management and payment-proof review. Built with vanilla HTML, CSS, and JavaScript, backed by Supabase authentication, PostgreSQL, and storage."
   }
@@ -553,6 +555,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
       const previewError = byId('cred-preview-error');
       const previous = byId('cred-previous');
       const next = byId('cred-next');
+      const closePreview = modal.querySelector('button[data-modal-close]');
       const background = Array.from(document.body.children).filter(element => element !== modal && !['SCRIPT', 'STYLE'].includes(element.tagName));
       const inertBefore = new Map();
       dialog.on('show', () => {
@@ -587,8 +590,13 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
         byId('cred-modal-meta').innerHTML = `<div><strong>Issuer:</strong> ${escape(item.issuer)}</div><div><strong>Date:</strong> <time datetime="${item.dateISO}">${escape(item.date)}</time></div><div><strong>Category:</strong> ${escape(meta.label)}</div><div><strong>Record:</strong> FAT-${String(item.fileIndex + 1).padStart(4, '0')}</div>`;
         byId('cred-modal-open').href = item.pdfRel;
         byId('cred-modal-position').textContent = `${position + 1} / ${visibleRecords.length}`;
-        previous.disabled = position === 0;
-        next.disabled = position === visibleRecords.length - 1;
+        const atFirst = position === 0;
+        const atLast = position === visibleRecords.length - 1;
+        if ((atFirst && document.activeElement === previous) || (atLast && document.activeElement === next)) {
+          closePreview.focus({ preventScroll: true });
+        }
+        previous.disabled = atFirst;
+        next.disabled = atLast;
         modal.querySelector('.cred-modal-shell').scrollTop = 0;
         dialog.show(event);
       }
@@ -619,9 +627,18 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
           const exact = yearQuery ? item.dateISO.slice(0, 4) === query : normalize([item.title, item.issuer, item.date, item.category, item.categoryLabel].join(' ')).includes(query);
           return (selectedFilter === 'all' || item.category === selectedFilter) && (!query || exact || matched?.has(item.fileIndex));
         });
-        visibleRecords.sort(sort.value === 'title-asc' ? (a, b) => a.title.localeCompare(b.title) : sort.value === 'date-asc' ? (a, b) => Number(a.dateSort) - Number(b.dateSort) : (a, b) => Number(b.dateSort) - Number(a.dateSort));
+        const exactTitle = item => query !== '' && normalize(item.title) === query;
+        const compare = sort.value === 'title-asc' ? (a, b) => a.title.localeCompare(b.title)
+          : sort.value === 'date-asc' ? (a, b) => Number(a.dateSort) - Number(b.dateSort)
+            : (a, b) => Number(b.dateSort) - Number(a.dateSort);
+        visibleRecords.sort((a, b) => Number(exactTitle(b)) - Number(exactTitle(a)) || compare(a, b));
+        const exactCategories = new Set(visibleRecords.filter(exactTitle).map(item => item.category));
+        const groups = [...CATEGORY_ORDER]
+          .sort((a, b) => Number(exactCategories.has(b)) - Number(exactCategories.has(a)))
+          .map(key => ({ key, items: visibleRecords.filter(item => item.category === key) }))
+          .filter(group => group.items.length);
         // Preview navigation follows the same category groups and card order as the gallery.
-        visibleRecords = CATEGORY_ORDER.flatMap(key => visibleRecords.filter(item => item.category === key));
+        visibleRecords = groups.flatMap(group => group.items);
         const count = visibleRecords.length;
         tally.textContent = `${String(total).padStart(3, '0')} RECORDS ON FILE / ${String(count).padStart(3, '0')} SHOWN`;
         const scope = selectedFilter === 'all' ? 'all categories' : CATEGORIES[selectedFilter].label;
@@ -636,9 +653,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
           segment.style.opacity = visibleRecords.some(record => record.category === segment.dataset.cat) ? '1' : '0.14';
         });
         const letters = { cyber: 'A', web: 'B', data: 'C', core: 'D' };
-        exhibits.innerHTML = CATEGORY_ORDER.map(key => {
-          const items = visibleRecords.filter(item => item.category === key);
-          if (!items.length) return '';
+        exhibits.innerHTML = groups.map(({ key, items }) => {
           const meta = CATEGORIES[key];
           const cards = items.map(item => `<a class="cred-card spotlight" href="${item.pdfRel}" style="--card-accent:${meta.color};--card-glow:${meta.glow};--spot-color:${meta.glow}" data-idx="${item.fileIndex}" data-cursor="PREVIEW" aria-haspopup="dialog" aria-controls="cred-modal"><div class="cred-card-top"><div class="cred-fileno">FILE NO: FAT-${String(item.fileIndex + 1).padStart(4, '0')}</div><div class="cred-seal">${meta.code}</div></div><div class="cred-thumb"><img src="${item.thumb}" alt="" loading="lazy" decoding="async" /></div><div class="cred-title-wrap"><div class="cred-issuer">${escape(item.issuer)}</div><div class="cred-title">${escape(item.title)}</div><div class="cred-mini">${meta.label}</div><div class="cred-card-link">Preview certificate</div></div><div class="cred-foot"><time class="cred-date" datetime="${item.dateISO}">${escape(item.date)}</time><div class="cred-badge linked">${escape(item.badge)}</div></div></a>`).join('');
           return `<section class="exhibit-group" data-div="${key}" aria-labelledby="exhibit-${key}"><div class="exhibit-head"><span class="exhibit-tag" style="color:${meta.color}">EXHIBIT ${letters[key]}</span><h3 class="exhibit-label" id="exhibit-${key}">${meta.label}</h3><span class="exhibit-count">${String(items.length).padStart(2, '0')} ON FILE</span><span class="exhibit-rule" aria-hidden="true"></span></div><div class="cred-grid">${cards}</div></section>`;
@@ -673,12 +688,12 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
 
 
     function renderFieldwork() {
-      document.getElementById('fw-list').innerHTML = FIELD_WORK.map((f, i) => `
+      document.getElementById('fw-list').innerHTML = FIELD_WORK.filter(project => !project.archived).map((f, i) => `
         <article class="fw-project">
           <div class="fw-project-top"><span class="fw-idx">${String(i + 1).padStart(2,'0')}</span><span class="fw-project-status">${f.type}</span></div>
           <h3 class="fw-project-name">${f.name}</h3>
           <p class="fw-project-description">${f.description}</p>
-          ${f.url === '#' ? '' : `<a class="fw-project-link" href="${f.url}">View project</a>`}
+          <a class="fw-project-link" href="${f.url}">${f.linkLabel || 'View project'}</a>
         </article>
       `).join('');
     }
@@ -809,8 +824,8 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
     new ResizeObserver(updateHeaderSpacing).observe(aboutHeader);
     window.addEventListener('resize', updateHeaderSpacing, { passive: true });
     updateHeaderSpacing();
-    const sectionIds = ['hero', 's-identity', 's-profile', 's-arsenal', 's-archive', 's-credentials', 's-fieldwork', 's-fieldkit'];
-    const tabByTarget = new Map(tabs.map(tab => [tab.dataset.target, tab]));
+    const tabByTarget = new Map(tabs.map(tab => [tab.hash.slice(1), tab]));
+    const sectionIds = Array.from(tabByTarget.keys());
     let activeSectionId = null;
     let scrollTicking = false;
     let tabLayoutChanged = false;
@@ -820,7 +835,7 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
       if (!changed && !realign) return;
       if (changed) {
         activeSectionId = targetId;
-        tabs.forEach(tab => { const active = tab.dataset.target === targetId; tab.classList.toggle('is-active', active); tab.setAttribute('aria-current', active ? 'location' : 'false'); });
+        tabs.forEach(tab => { const active = tab.hash === '#' + targetId; tab.classList.toggle('is-active', active); tab.setAttribute('aria-current', active ? 'location' : 'false'); });
       }
       if (compactNavigation.matches) {
         const activeTab = tabByTarget.get(targetId);
@@ -860,19 +875,21 @@ import Fuse from '/assets/vendor/fuse.min.mjs';
       requestAnimationFrame(updateActiveTab);
     }
 
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const target = document.getElementById(tab.dataset.target);
-        if (!target) return;
-        if (lenis && typeof lenis.scrollTo === 'function') {
-          const top = target.getBoundingClientRect().top + window.scrollY;
-          lenis.scrollTo(top, { offset: -navigationOffset() });
-        } else {
-          target.scrollIntoView({ behavior: motionPreference.matches ? 'auto' : 'smooth' });
+    document.querySelectorAll('a[href^="#"]').forEach(link => {
+      link.addEventListener('click', event => {
+        if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          lenis.reset?.();
         }
       });
     });
 
+    window.addEventListener('popstate', () => {
+      lenis.reset?.();
+      requestAnimationFrame(() => {
+        const chapter = window.location.hash.slice(1);
+        if (tabByTarget.has(chapter)) document.getElementById(chapter)?.scrollIntoView({ behavior: 'instant' });
+      });
+    });
     window.addEventListener('scroll', requestTabUpdate, { passive: true });
     window.addEventListener('resize', () => { tabLayoutChanged = true; requestTabUpdate(); }, { passive: true });
     new ResizeObserver(requestTabUpdate).observe(document.body);
