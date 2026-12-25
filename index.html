@@ -70,7 +70,7 @@
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/fonts.css" />
   <link rel="stylesheet" href="/assets/vendor/lenis.css" />
-  <link rel="stylesheet" href="/assets/css/home.css?v=portfolio-fixes" />
+  <link rel="stylesheet" href="/assets/css/home.css?v=hero-portrait" />
   <link rel="stylesheet" href="/assets/css/build-preview.css" />
   <link rel="stylesheet" href="/assets/css/shared.css" />
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
@@ -128,18 +128,31 @@
   </div>
 <header id="hero">
   <div class="container hero-content">
-    <div class="hero-eyebrow">
-      <div class="hero-avail" hidden data-profile-employment><div class="hero-avail-dot"></div><span>IT Specialist @ BIR RDO 036</span></div>
-      <span class="hero-role-tag">Backend Systems Developer</span>
+    <div class="hero-copy">
+      <img class="hero-portrait" src="/assets/media/hero-portrait.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+      <div class="hero-eyebrow">
+        <div class="hero-avail" hidden data-profile-employment><div class="hero-avail-dot"></div><span>IT Specialist @ BIR RDO 036</span></div>
+        <span class="hero-role-tag">Backend Systems Developer</span>
+      </div>
+      <h1 class="hero-name" id="heroName" aria-label="Francis Tarectican">
+        <span class="hero-line-1">Francis</span>
+        <span class="bold hero-line-2">Tarectican</span>
+      </h1>
+      <p class="hero-sub">Backend developer from Palawan. I build systems for real operations, including Mix &amp; Match Kain, a restaurant ordering system that kept taking orders during an internet outage.<span hidden data-profile-employment> Now IT Specialist at Bureau of Internal Revenue &mdash; RDO 036, Puerto Princesa City.</span></p>
+      <div class="hero-cta">
+        <a href="#projects" class="btn btn-primary magnetic">View Work</a>
+        <a href="#contact" class="btn btn-ghost">Get in touch</a>
+      </div>
     </div>
-    <h1 class="hero-name" id="heroName" aria-label="Francis Tarectican">
-      <span class="hero-line-1">Francis</span>
-      <span class="bold hero-line-2">Tarectican</span>
-    </h1>
-    <p class="hero-sub">Backend developer from Palawan. One production system built, deployed, and debugged under live load.<span hidden data-profile-employment> Now IT Specialist at Bureau of Internal Revenue &mdash; RDO 036, Puerto Princesa City.</span> Learning, building, and improving with every project.</p>
-    <div class="hero-cta">
-      <a href="#projects" class="btn btn-primary magnetic">View Work</a>
-      <a href="#contact" class="btn btn-ghost">Get in touch</a>
+    <aside class="hero-proof" aria-label="Mix & Match Kain production system snapshot">
+      <div class="hero-proof-top"><span class="hero-proof-kicker">Flagship project</span><span class="hero-proof-state"><i aria-hidden="true"></i> Production</span></div>
+      <div class="hero-proof-title"><span>Mix &amp; Match</span><strong>Kain</strong></div>
+      <p>Restaurant ordering built for reliable service on a local network.</p>
+      <div class="hero-proof-details">
+        <div><span>NETWORK</span><strong>Local Wi-Fi</strong></div>
+        <div><span>OUTAGE RESPONSE</span><strong>Orders kept processing</strong></div>
+      </div>
+      <a class="hero-proof-link" href="#flagshipCard">Read production case study</a>
     </div>
   </div>
   <div class="hero-scroll-indicator" aria-hidden="true">
